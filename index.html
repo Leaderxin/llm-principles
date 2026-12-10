@@ -1207,7 +1207,8 @@ async function init3D(){
   const el = renderer.domElement;
   el.addEventListener('pointerdown', e => {
     V3.dragging = true; V3.lx = e.clientX; V3.ly = e.clientY;
-    V3.autoRotate = false; el.setPointerCapture(e.pointerId);
+    V3.autoRotate = false;
+    try{ el.setPointerCapture(e.pointerId); }catch(_){}
   });
   el.addEventListener('pointermove', e => {
     if(!V3.dragging) return;
@@ -1315,11 +1316,11 @@ function addArrow(from3, to3, color){
   const grp = new T.Group();
   const mat = new T.MeshBasicMaterial({ color, transparent:true, opacity:0.95, fog:false });
 
-  const shaft = new T.Mesh(new T.CylinderGeometry(0.032, 0.032, shaftLen, 10), mat);
+  const shaft = new T.Mesh(new T.CylinderGeometry(0.042, 0.042, shaftLen, 10), mat);
   shaft.position.y = shaftLen / 2;
   grp.add(shaft);
 
-  const head = new T.Mesh(new T.ConeGeometry(0.1, headLen, 12), mat);
+  const head = new T.Mesh(new T.ConeGeometry(0.125, headLen, 12), mat);
   head.position.y = shaftLen + headLen / 2;
   grp.add(head);
 
