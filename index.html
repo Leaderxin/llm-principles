@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大模型原理可视化 · From Token to Token</title>
+<style>
+:root{
+  --bg:#080b14; --bg2:#0d1220; --card:#111a2e; --line:#1e2a45;
+  --text:#e2e8f0; --dim:#8b9ab5; --dim2:#5b6b85;
+  --cyan:#22d3ee; --violet:#a78bfa; --amber:#fbbf24;
+  --rose:#fb7185; --emerald:#34d399; --blue:#60a5fa;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",sans-serif;
+  line-height:1.7; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+code,.mono{font-family:"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+
+/* ============ 顶部 ============ */
+.hero{
+  min-height:88vh; display:flex; flex-direction:column; justify-content:center;
+  align-items:center; text-align:center; padding:60px 24px; position:relative;
+  background:radial-gradient(ellipse 70% 55% at 50% 32%,rgba(34,211,238,.10),transparent 70%),
+             radial-gradient(ellipse 60% 45% at 75% 70%,rgba(167,139,250,.09),transparent 70%);
+}
+.hero-eyebrow{
+  font-size:12px; letter-spacing:.32em; color:var(--cyan); text-transform:uppercase;
+  margin-bottom:26px; opacity:0; animation:fadeUp .8s .1s forwards;
+}
+.hero h1{
+  font-size:clamp(2.1rem,6.2vw,4.2rem); font-weight:800; line-height:1.14;
+  letter-spacing:-.02em; margin-bottom:22px; opacity:0; animation:fadeUp .8s .22s forwards;
+}
+.hero h1 .grad{
+  background:linear-gradient(115deg,var(--cyan),var(--violet) 55%,var(--rose));
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+}
+.hero-sub{
+  font-size:clamp(.95rem,2.1vw,1.16rem); color:var(--dim); max-width:660px;
+  margin-bottom:44px; opacity:0; animation:fadeUp .8s .34s forwards;
+}
+.hero-sub b{color:var(--text);font-weight:600}
+.eq{
+  font-size:clamp(1rem,2.6vw,1.45rem); font-family:"SF Mono",Menlo,monospace;
+  padding:18px 30px; border:1px solid var(--line); border-radius:14px;
+  background:rgba(17,26,46,.7); backdrop-filter:blur(8px);
+  opacity:0; animation:fadeUp .8s .46s forwards;
+}
+.eq .v{color:var(--cyan)} .eq .a{color:var(--amber)} .eq .r{color:var(--emerald)}
+@keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+.hero-eyebrow,.hero h1,.hero-sub,.eq{transform:translateY(22px)}
+
+/* ============ 章节导航 ============ */
+.navbar{
+  position:sticky; top:0; z-index:100; background:rgba(8,11,20,.86);
+  backdrop-filter:blur(14px); border-bottom:1px solid var(--line); position:sticky;
+}
+.navbar::after{
+  content:''; position:absolute; top:0; right:0; bottom:0; width:62px;
+  background:linear-gradient(90deg,rgba(8,11,20,0),rgba(8,11,20,.75) 55%,rgba(8,11,20,.99));
+  pointer-events:none;
+}
+.navbar::before{
+  content:'›'; position:absolute; right:9px; top:50%; transform:translateY(-50%);
+  color:var(--cyan); font-size:17px; font-weight:700; opacity:.75;
+  pointer-events:none; z-index:2; animation:slideHint 1.9s ease-in-out infinite;
+}
+@keyframes slideHint{0%,100%{transform:translateY(-50%) translateX(0);opacity:.35}50%{transform:translateY(-50%) translateX(4px);opacity:.9}}
+.navbar-inner{
+  max-width:1120px; margin:0 auto; display:flex; gap:2px; padding:0 14px;
+  overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch;
+}
+.navbar-inner::-webkit-scrollbar{display:none}
+.navbar a{
+  padding:13px 13px; font-size:12.5px; color:var(--dim2); text-decoration:none;
+  white-space:nowrap; border-bottom:2px solid transparent; transition:.2s;
+}
+.navbar a:hover{color:var(--text)}
+.navbar a.on{color:var(--cyan); border-bottom-color:var(--cyan)}
+
+/* ============ 章节容器 ============ */
+.chapter{max-width:1120px; margin:0 auto; padding:78px 24px 96px; border-bottom:1px solid rgba(30,42,69,.45)}
+.ch-head{margin-bottom:38px}
+.ch-num{
+  display:inline-block; font-family:"SF Mono",Menlo,monospace; font-size:11.5px;
+  letter-spacing:.2em; color:var(--cyan); border:1px solid rgba(34,211,238,.32);
+  border-radius:5px; padding:3px 11px; margin-bottom:15px;
+}
+.ch-head h2{font-size:clamp(1.5rem,3.6vw,2.15rem); font-weight:700; letter-spacing:-.015em; margin-bottom:11px}
+.ch-head p{color:var(--dim); max-width:730px; font-size:.97rem}
+.ch-head p .hl{color:var(--amber); font-weight:600}
+
+/* ============ 卡片 ============ */
+.card{
+  background:linear-gradient(170deg,var(--card),var(--bg2));
+  border:1px solid var(--line); border-radius:16px; padding:24px; margin-bottom:20px;
+}
+.card-label{
+  font-size:10.5px; letter-spacing:.18em; color:var(--dim2); text-transform:uppercase;
+  margin-bottom:15px; display:flex; align-items:center; gap:9px;
+}
+.card-label::after{content:''; flex:1; height:1px; background:var(--line)}
+
+/* ============ 通用控件 ============ */
+.ctl{display:flex; flex-wrap:wrap; gap:11px; align-items:center; margin-bottom:18px}
+input[type=text]{
+  flex:1; min-width:220px; background:#080d18; border:1px solid var(--line);
+  border-radius:9px; padding:11px 15px; color:var(--text); font-size:14.5px;
+  font-family:inherit; outline:none; transition:.2s;
+}
+input[type=text]:focus{border-color:var(--cyan); box-shadow:0 0 0 3px rgba(34,211,238,.11)}
+button.btn{
+  background:rgba(34,211,238,.11); border:1px solid rgba(34,211,238,.42); color:var(--cyan);
+  border-radius:9px; padding:10px 19px; font-size:13.5px; font-family:inherit;
+  cursor:pointer; transition:.18s; font-weight:600; white-space:nowrap;
+}
+button.btn:hover{background:rgba(34,211,238,.2); transform:translateY(-1px)}
+button.btn:active{transform:translateY(0)}
+button.btn.ghost{background:transparent; border-color:var(--line); color:var(--dim)}
+button.btn.ghost:hover{border-color:var(--dim); color:var(--text); background:rgba(139,154,181,.08)}
+button.btn.off{opacity:.42; pointer-events:none}
+.slider-row{display:flex; align-items:center; gap:14px; margin:14px 0 6px}
+.slider-row label{font-size:13px; color:var(--dim); min-width:104px}
+input[type=range]{
+  flex:1; -webkit-appearance:none; height:4px; border-radius:2px;
+  background:linear-gradient(90deg,var(--cyan),var(--violet)); outline:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:17px; height:17px; border-radius:50%;
+  background:#fff; cursor:pointer; box-shadow:0 0 0 3px rgba(34,211,238,.28);
+}
+.slider-val{
+  font-family:"SF Mono",monospace; font-size:13.5px; color:var(--cyan);
+  min-width:52px; text-align:right; font-weight:600;
+}
+
+/* ============ 第1章 Token ============ */
+.tok-wrap{display:flex; flex-wrap:wrap; gap:7px; margin:18px 0; min-height:44px}
+.tok{
+  padding:7px 11px; border-radius:8px; font-size:14.5px; font-family:"SF Mono",Menlo,monospace;
+  border:1px solid; animation:pop .3s backwards; cursor:default; position:relative;
+}
+.tok:hover{transform:translateY(-2px)}
+@keyframes pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+.tok .id{
+  position:absolute; top:-7px; right:-5px; font-size:8.5px; padding:0 3px;
+  border-radius:3px; background:#080d18; border:1px solid var(--line); color:var(--dim2);
+  opacity:0; transition:.15s; font-weight:600;
+}
+.tok:hover .id{opacity:1}
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:11px; margin-top:18px}
+.stat{background:#080d18; border:1px solid var(--line); border-radius:10px; padding:13px 15px}
+.stat .k{font-size:10.5px; color:var(--dim2); letter-spacing:.1em; margin-bottom:5px}
+.stat .v{font-size:21px; font-weight:700; font-family:"SF Mono",monospace; color:var(--cyan)}
+.stat .v small{font-size:11px; color:var(--dim); font-weight:400; margin-left:3px}
+
+/* ============ 第2章 向量 ============ */
+.vecspace{
+  position:relative; width:100%; aspect-ratio:16/10; background:#070b14;
+  border:1px solid var(--line); border-radius:13px; overflow:hidden;
+}
+.vecspace svg{position:absolute; inset:0; width:100%; height:100%}
+.legend{display:flex; gap:17px; flex-wrap:wrap; margin-top:13px; font-size:12px; color:var(--dim)}
+.legend i{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px}
+.vecbars{display:flex; gap:1.5px; height:56px; align-items:flex-end; margin-top:9px}
+.vecbars div{flex:1; border-radius:1px; min-height:2px}
+
+/* ============ 第3章 Attention ============ */
+.attn-grid{
+  display:grid; gap:3px; margin:18px 0; max-width:100%; overflow-x:auto; padding-bottom:6px;
+}
+.attn-cell{
+  aspect-ratio:1; min-width:38px; border-radius:5px; display:flex;
+  align-items:center; justify-content:center; font-size:10.5px;
+  font-family:"SF Mono",monospace; cursor:pointer; transition:.15s;
+  border:1px solid transparent; position:relative;
+}
+.attn-cell:hover{border-color:rgba(255,255,255,.5); transform:scale(1.07); z-index:2}
+.attn-cell.hi{
+  border-color:#fff; z-index:3;
+  box-shadow:0 0 0 2px rgba(255,255,255,.55), 0 0 16px rgba(34,211,238,.55);
+  filter:brightness(1.4) saturate(1.15);
+}
+.attn-row-label.hi-row{color:var(--cyan); font-weight:700}
+.attn-row-label,.attn-col-label{
+  display:flex; align-items:center; justify-content:center; font-size:11px;
+  color:#a8b6cc; font-family:"SF Mono",monospace; padding:2px;
+}
+.attn-row-label{justify-content:flex-end; padding-right:7px; color:var(--text); font-weight:600}
+.attn-col-label{writing-mode:vertical-rl; text-orientation:mixed; height:68px}
+.steps{display:flex; flex-direction:column; gap:11px; margin-top:19px}
+.step{
+  border:1px solid var(--line); border-radius:11px; padding:14px 17px;
+  background:#080d18; transition:.25s; position:relative; overflow:hidden;
+}
+.step.on{border-color:rgba(34,211,238,.5); background:rgba(34,211,238,.055)}
+.step-t{font-size:13px; font-weight:600; margin-bottom:6px; display:flex; align-items:center; gap:8px}
+.step-t .n{
+  width:19px; height:19px; border-radius:50%; background:var(--line); color:var(--dim);
+  font-size:10.5px; display:flex; align-items:center; justify-content:center;
+  font-family:"SF Mono",monospace; transition:.25s;
+}
+.step.on .step-t .n{background:var(--cyan); color:#06121a}
+.step-d{font-size:12.5px; color:var(--dim); font-family:"SF Mono",monospace; line-height:1.65}
+.step-d .f{color:var(--amber)} .step-d .o{color:var(--cyan)}
+.qkv{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:11px; margin-top:15px}
+.qkv-card{border:1px solid var(--line); border-radius:10px; padding:13px; background:#080d18; text-align:center}
+.qkv-card .tag{font-size:10.5px; letter-spacing:.16em; margin-bottom:7px; font-weight:700}
+.qkv-card .formula{font-family:"SF Mono",monospace; font-size:11.5px; color:var(--dim)}
+
+/* ============ 第4章 层 ============ */
+.layers{display:flex; flex-direction:column-reverse; gap:4px; margin:18px 0}
+.layer{
+  display:flex; align-items:center; gap:13px; padding:11px 16px; border-radius:9px;
+  border:1px solid var(--line); background:#080d18; cursor:pointer; transition:.2s;
+  font-size:12.5px;
+}
+.layer:hover{border-color:var(--dim2); transform:translateX(4px)}
+.layer.on{border-color:var(--cyan); background:rgba(34,211,238,.09); transform:translateX(7px)}
+.layer .ln{font-family:"SF Mono",monospace; color:var(--dim2); min-width:36px; font-size:11px}
+.layer.on .ln{color:var(--cyan)}
+.layer .ld{color:var(--dim); flex:1}
+.layer.on .ld{color:var(--text)}
+.layer .lv{font-size:10.5px; padding:2px 8px; border-radius:5px; font-weight:600}
+
+/* ============ 第5章 概率 ============ */
+.probs{display:flex; flex-direction:column; gap:8px; margin-top:16px}
+.prow{display:flex; align-items:center; gap:11px; font-size:13px}
+.prow .word{
+  min-width:96px; font-family:"SF Mono",monospace; text-align:right; color:var(--text);
+}
+.prow .bar-wrap{flex:1; height:25px; background:#080d18; border-radius:5px; overflow:hidden; position:relative}
+.prow .bar{
+  height:100%; border-radius:5px; transition:width .32s cubic-bezier(.4,0,.2,1);
+  display:flex; align-items:center; padding-left:9px; font-size:11px; color:#04121a;
+  font-weight:700; font-family:"SF Mono",monospace; min-width:2px;
+}
+.prow .pct{
+  min-width:53px; text-align:right; font-family:"SF Mono",monospace;
+  font-size:12.5px; color:var(--dim); font-weight:600;
+}
+.prow:not(.cut) .pct{color:var(--text)}
+.prow.cut{opacity:.38}
+.prow.cut .word{text-decoration:line-through; color:var(--dim2)}
+
+/* ============ 第6章 生成 ============ */
+.gen-out{
+  background:#070b14; border:1px solid var(--line); border-radius:11px; padding:18px;
+  font-size:15px; min-height:96px; line-height:1.85; margin:15px 0;
+}
+.gen-out .done{color:var(--text)}
+.gen-out .gen{color:var(--emerald); font-weight:600}
+.gen-out .gen.fresh{animation:glow .55s}
+@keyframes glow{from{background:rgba(52,211,153,.45)}to{background:transparent}}
+.gen-out .cursor{
+  display:inline-block; width:2px; height:16px; background:var(--cyan);
+  animation:blink .85s infinite; vertical-align:-3px; margin-left:2px;
+}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.kvcache{display:flex; gap:5px; flex-wrap:wrap; margin-top:13px}
+.kv{
+  font-family:"SF Mono",monospace; font-size:11px; padding:4px 9px;
+  border-radius:5px; border:1px solid var(--line); color:var(--dim2);
+  transition:.3s;
+}
+.kv.cached{border-color:rgba(52,211,153,.45); color:var(--emerald); background:rgba(52,211,153,.08)}
+
+/* ============ 第7章 训练 ============ */
+.stages{display:grid; grid-template-columns:repeat(auto-fit,minmax(255px,1fr)); gap:15px; margin-top:19px}
+.stage{
+  border:1px solid var(--line); border-radius:13px; padding:20px;
+  background:linear-gradient(175deg,var(--card),var(--bg2)); position:relative; overflow:hidden;
+}
+.stage::before{content:''; position:absolute; top:0; left:0; right:0; height:2.5px}
+.stage.s1::before{background:var(--blue)} .stage.s2::before{background:var(--violet)} .stage.s3::before{background:var(--emerald)}
+.stage h4{font-size:14.5px; margin-bottom:5px}
+.stage .sub{font-size:11px; color:var(--dim2); margin-bottom:14px; letter-spacing:.05em}
+.stage ul{list-style:none; font-size:12.5px; color:var(--dim); line-height:1.95}
+.stage ul li{padding-left:15px; position:relative}
+.stage ul li::before{content:'▸'; position:absolute; left:0; color:var(--dim2)}
+.stage .num{
+  margin-top:14px; padding-top:13px; border-top:1px dashed var(--line);
+  font-family:"SF Mono",monospace; font-size:11.5px; color:var(--amber);
+}
+
+/* ============ 第8章 全景 ============ */
+.pipeline{display:flex; flex-direction:column; gap:0; margin-top:22px}
+.pipe-row{
+  display:flex; align-items:center; gap:16px; padding:15px 0;
+  border-bottom:1px solid rgba(30,42,69,.5);
+}
+.pipe-row:last-child{border-bottom:none}
+.pipe-idx{
+  width:30px; height:30px; border-radius:50%; border:1px solid var(--line);
+  display:flex; align-items:center; justify-content:center; font-size:11.5px;
+  font-family:"SF Mono",monospace; color:var(--dim2); flex-shrink:0;
+}
+.pipe-body{flex:1}
+.pipe-body .t{font-size:13.5px; font-weight:600; margin-bottom:2px}
+.pipe-body .d{font-size:12px; color:var(--dim)}
+.pipe-tag{
+  font-family:"SF Mono",monospace; font-size:10.5px; padding:3px 9px;
+  border-radius:5px; white-space:nowrap; flex-shrink:0;
+}
+
+/* ============ 脚注 ============ */
+.footer{
+  max-width:1120px; margin:0 auto; padding:52px 24px 78px; text-align:center;
+  color:var(--dim2); font-size:12.5px;
+}
+.footer .qb{
+  font-size:1.15rem; color:var(--text); font-style:italic; max-width:640px;
+  margin:0 auto 26px; line-height:1.75;
+}
+.footer .qb span{color:var(--cyan); font-style:normal; font-weight:600}
+
+@media(max-width:640px){
+  .chapter{padding:52px 16px 66px}
+  .card{padding:17px}
+  .attn-cell{min-width:33px; font-size:10px}
+  .attn-row-label,.attn-col-label{font-size:11.5px}
+  .attn-col-label{height:62px}
+  .attn-grid{gap:2px}
+  .hero{min-height:76vh}
+  .eq{padding:14px 17px; font-size:.92rem}
+  .prow .word{min-width:72px; font-size:12.5px}
+  .prow .pct{min-width:46px; font-size:11.5px}
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== HERO ==================== -->
+<div class="hero">
+  <div class="hero-eyebrow">How Large Language Models Work</div>
+  <h1>大模型在做的事，<br>只有<span class="grad">一件事</span></h1>
+  <div class="hero-sub">
+    给定前面所有的文字，算出<b>下一个词最可能是什么</b>。<br>
+    把这件事做到极致，就长出了推理、翻译、写代码这些「智能」。
+  </div>
+  <div class="eq">
+    文本 <span class="v">→</span> 词元 <span class="v">→</span> 向量 <span class="v">→</span> 注意力×N层 <span class="v">→</span> <span class="a">概率分布</span> <span class="v">→</span> <span class="r">采样一个词</span>
+  </div>
+</div>
+
+<!-- ==================== NAV ==================== -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="#ch1" class="on">01 分词</a>
+    <a href="#ch2">02 向量化</a>
+    <a href="#ch3">03 注意力</a>
+    <a href="#ch4">04 多层堆叠</a>
+    <a href="#ch5">05 预测下一个词</a>
+    <a href="#ch6">06 自回归生成</a>
+    <a href="#ch7">07 三阶段训练</a>
+    <a href="#ch8">08 全景</a>
+  </div>
+</nav>
+
+<!-- ==================== 01 分词 ==================== -->
+<section class="chapter" id="ch1">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 01</div>
+    <h2>模型看不懂文字，只看得懂数字</h2>
+    <p>第一步是<b>分词（Tokenization）</b>：把文本切成词元，每个词元映射成一个整数 ID。
+       注意<span class="hl">中文通常 1–2 字一个词元</span>，英文一个词元可能是半个单词——这就是为什么同样意思的中英文，token 数差很多，而 API 按 token 计费。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-label">输入任意文本，观察切分结果</div>
+    <div class="ctl">
+      <input type="text" id="tokInput" value="大模型本质上是在预测下一个词">
+      <button class="btn" id="tokBtn">重新分词</button>
+    </div>
+    <div class="tok-wrap" id="tokOut"></div>
+    <div class="stats">
+      <div class="stat"><div class="k">字符数</div><div class="v" id="sChar">0</div></div>
+      <div class="stat"><div class="k">词元数</div><div class="v" id="sTok">0</div></div>
+      <div class="stat"><div class="k">压缩比</div><div class="v" id="sRatio">0<small>字/词元</small></div></div>
+      <div class="stat"><div class="k">向量维度</div><div class="v">4096<small>维</small></div></div>
+      <div class="stat"><div class="k">词表大小</div><div class="v">~15<small>万</small></div></div>
+    </div>
+    <p style="font-size:12px;color:var(--dim2);margin-top:14px">
+      鼠标悬停词元可看它的词表 ID。真实分词器（如 BPE）的词表是统计出来的：语料里高频共现的字符会被合并成一个词元。
+    </p>
+  </div>
+</section>
+
+<!-- ==================== 02 向量化 ==================== -->
+<section class="chapter" id="ch2">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 02</div>
+    <h2>每个词元，变成一个四维向量</h2>
+    <p>词元 ID 查表得到<b>嵌入向量（Embedding）</b>——真实模型里通常是 4096 维。这里把高维空间压到二维来观察：
+       语义相近的词会挨在一起，而且向量运算能表达含义关系——<span class="hl">国王 − 男人 + 女人 ≈ 女王</span>。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-label">词向量空间（二维投影，点击词的按钮看向量运算）</div>
+    <div class="vecspace">
+      <svg id="vecSvg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <div class="ctl" style="margin-top:16px">
+      <button class="btn ghost" data-vec="king-man-woman">国王 − 男人 + 女人 = ?</button>
+      <button class="btn ghost" data-vec="paris-china-france">北京 − 中国 + 法国 = ?</button>
+      <button class="btn ghost" data-vec="cat-kitten">猫 → 小猫（相近语义）</button>
+      <button class="btn" id="vecReset">重置</button>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--cyan)"></i>人物</span>
+      <span><i style="background:var(--violet)"></i>地点</span>
+      <span><i style="background:var(--amber)"></i>动物</span>
+      <span><i style="background:var(--emerald)"></i>运算结果</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">一个词元的 128 维切片（每个色块 = 一维的数值）</div>
+    <div class="vecbars" id="vecBars"></div>
+    <p style="font-size:12px;color:var(--dim2);margin-top:11px">
+      每一维都没有人类可解释的含义，但整体方向编码了语义。青色为正值，玫红为负值，高度代表绝对值。
+    </p>
+  </div>
+</section>
+
+<!-- ==================== 03 注意力 ==================== -->
+<section class="chapter" id="ch3">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 03</div>
+    <h2>Transformer 的核心：让每个词去看别的词</h2>
+    <p>这是整套架构里唯一真正重要的机制。<b>自注意力（Self-Attention）</b>让每个词元根据自己的需要，
+       去「查询」序列里其他所有词元，然后按相关度加权地把它们的信息取回来。
+       <span class="hl">点任意一行</span>看这个词在关注谁。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-label">注意力权重矩阵 · 行 = 发起查询的词，列 = 被关注的词</div>
+    <div id="attnGrid" class="attn-grid"></div>
+    <div id="attnNote" style="font-size:13px;color:var(--dim);margin-top:9px;min-height:24px"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">四步计算 · 点击「下一步」逐步演示</div>
+    <div class="qkv">
+      <div class="qkv-card">
+        <div class="tag" style="color:var(--cyan)">QUERY 查询</div>
+        <div class="formula">Q = X · W<sub>q</sub></div>
+        <div style="font-size:11.5px;color:var(--dim2);margin-top:7px">「我在找什么」</div>
+      </div>
+      <div class="qkv-card">
+        <div class="tag" style="color:var(--violet)">KEY 键</div>
+        <div class="formula">K = X · W<sub>k</sub></div>
+        <div style="font-size:11.5px;color:var(--dim2);margin-top:7px">「我是什么」</div>
+      </div>
+      <div class="qkv-card">
+        <div class="tag" style="color:var(--amber)">VALUE 值</div>
+        <div class="formula">V = X · W<sub>v</sub></div>
+        <div style="font-size:11.5px;color:var(--dim2);margin-top:7px">「我能提供什么」</div>
+      </div>
+    </div>
+    <div class="steps" id="attnSteps">
+      <div class="step" data-s="0">
+        <div class="step-t"><span class="n">1</span>线性投影出 Q、K、V</div>
+        <div class="step-d">每个词向量乘三个训练出来的权重矩阵，得到三套不同的表示。<span class="f">W_q / W_k / W_v 就是模型从数据里学到的参数。</span></div>
+      </div>
+      <div class="step" data-s="1">
+        <div class="step-t"><span class="n">2</span>算相关度：Q 和每个 K 做点积</div>
+        <div class="step-d">点积 = 两个向量方向有多一致。<span class="f">score(i,j) = Q<sub>i</sub> · K<sub>j</sub></span>，得到一张 N×N 的分数表。</div>
+      </div>
+      <div class="step" data-s="2">
+        <div class="step-t"><span class="n">3</span>缩放 + Softmax 归一化</div>
+        <div class="step-d">先除以 <span class="f">√d</span>（防止维度过大导致梯度消失），再 softmax 变成加起来等于 1 的权重：<br><span class="o">α = softmax(QKᵀ / √d)</span></div>
+      </div>
+      <div class="step" data-s="3">
+        <div class="step-t"><span class="n">4</span>用权重去加权求和 V</div>
+        <div class="step-d"><span class="o">Attention(Q,K,V) = α · V</span><br>每个词的新表示 = 所有词 V 的加权平均。注意这里<span class="f">信息发生了跨位置混合</span>——这就是上下文理解的物理来源。</div>
+      </div>
+    </div>
+    <div class="ctl" style="margin-top:18px">
+      <button class="btn" id="attnNext">下一步 →</button>
+      <button class="btn ghost" id="attnResetStep">重置</button>
+      <span style="font-size:12px;color:var(--dim2)" id="attnStepHint">点「下一步」开始</span>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 04 多层 ==================== -->
+<section class="chapter" id="ch4">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 04</div>
+    <h2>堆 96 层，会一层层抽象出什么</h2>
+    <p>单层注意力只看到表面关联。把同样的结构堆叠几十层（GPT-3 有 96 层），
+       就会形成明显的分工：<span class="hl">浅层看词形和语法，中层拼句法结构，深层的注意力已经承载了语义与指代</span>。
+       点任意层看它的注意力模式。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-label">层堆叠 · 从下往上（点击切换）</div>
+    <div class="layers" id="layerList"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">该层的注意力模式</div>
+    <div id="layerAttn" class="attn-grid"></div>
+    <div id="layerNote" style="font-size:13px;color:var(--dim);margin-top:12px;min-height:44px"></div>
+  </div>
+</section>
+
+<!-- ==================== 05 概率 ==================== -->
+<section class="chapter" id="ch5">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 05</div>
+    <h2>最后一层吐出的是概率分布，不是一个词</h2>
+    <p>经过所有层之后，模型对词表里约 15 万个词元各给出一个分数（logits），
+       softmax 之后变成概率。<b>Temperature 控制「敢不敢冒险」</b>——
+       往左调变保守，往右调变发散。Top-k / Top-p 则直接砍掉长尾候选。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-label">上下文：「今天天气真好，我们去公园」→ 下一个词是？</div>
+    <div class="slider-row">
+      <label>Temperature</label>
+      <input type="range" id="tempSlider" min="0.1" max="2" step="0.05" value="0.7">
+      <span class="slider-val" id="tempVal">0.70</span>
+    </div>
+    <div class="slider-row">
+      <label>Top-p (核采样)</label>
+      <input type="range" id="toppSlider" min="0.1" max="1" step="0.05" value="1">
+      <span class="slider-val" id="toppVal">1.00</span>
+    </div>
+    <div class="slider-row">
+      <label>Top-k</label>
+      <input type="range" id="topkSlider" min="1" max="8" step="1" value="8">
+      <span class="slider-val" id="topkVal">8</span>
+    </div>
+    <div class="probs" id="probOut"></div>
+    <div style="margin-top:16px;padding:14px 17px;background:#080d18;border:1px solid var(--line);border-radius:9px;font-family:'SF Mono',monospace;font-size:13px;color:#a8b6cc;line-height:1.7">
+      <span style="color:var(--dim2)">计算：</span> p<sub>i</sub> = exp(logit<sub>i</sub> / T) / Σ exp(logit<sub>j</sub> / T)
+      <span id="tempEffect" style="display:block;margin-top:8px;color:var(--amber);font-family:-apple-system,'PingFang SC',sans-serif;font-size:12.5px"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 06 自回归 ==================== -->
+<section class="chapter" id="ch6">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 06</div>
+    <h2>生成 = 把预测出的词塞回输入，再来一遍</h2>
+    <p>模型一次只产出一个词元（现代模型一次可以出多个，原理相同），
+       然后把它拼到原文后面<b>重新跑一遍</b>。这就是<span class="hl">自回归（Autoregressive）</span>。
+       注意下方绿色的 KV Cache 标记——已经算过的词不用重算，这是推理能跑起来的关键优化。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-label">逐词元生成过程</div>
+    <div class="ctl">
+      <button class="btn" id="genBtn">开始生成</button>
+      <button class="btn ghost" id="genReset">重置</button>
+      <span style="font-size:12px;color:var(--dim2)" id="genStep">第 0 步</span>
+    </div>
+    <div class="gen-out" id="genOut"><span class="cursor"></span></div>
+    <div class="card-label" style="margin-top:6px">KV Cache 状态</div>
+    <div class="kvcache" id="kvOut"></div>
+    <p style="font-size:12px;color:var(--dim2);margin-top:14px">
+      没有 KV Cache 的话，生成第 N 个词要把前面 N−1 个词的注意力全部重算一次，
+      总计算量是 O(N²)；有了它只需要算新词，总计算量降到 O(N)。这就是为什么长上下文很贵。
+    </p>
+  </div>
+</section>
+
+<!-- ==================== 07 训练 ==================== -->
+<section class="chapter" id="ch7">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 07</div>
+    <h2>这么强的能力，是怎么训练出来的</h2>
+    <p>三个阶段，目标和数据量差了三个数量级。<b>预训练</b>教会它语言本身，
+       <b>SFT</b> 教会它「问答应有的格式」，<b>RLHF</b> 教会它「什么样的回答更让人满意」。
+       你看到的那个乐于助人的助手，是第三阶段的产物。</p>
+  </div>
+
+  <div class="stages">
+    <div class="stage s1">
+      <h4>第一阶段 · 预训练</h4>
+      <div class="sub">PRE-TRAINING</div>
+      <ul>
+        <li>目标：根据前文预测下一个词元</li>
+        <li>数据：十几万亿词元的互联网文本、代码、书籍</li>
+        <li>学到：语法、常识、世界知识、推理雏形</li>
+        <li>产物：一个「文本续写器」，不会对话</li>
+      </ul>
+      <div class="num">数据量 ≈ 10–20 T tokens<br>算力占比 ≈ 99%</div>
+    </div>
+    <div class="stage s2">
+      <h4>第二阶段 · 监督微调</h4>
+      <div class="sub">SFT / INSTRUCTION TUNING</div>
+      <ul>
+        <li>目标：给定问题，输出人类写好的标准答案</li>
+        <li>数据：几万到几百万条人工标注的问答对</li>
+        <li>学到：对话格式、指令遵循、结构化输出</li>
+        <li>产物：会按指令作答的助手</li>
+      </ul>
+      <div class="num">数据量 ≈ 10⁴–10⁶ 条<br>算力占比 ≈ 0.5%</div>
+    </div>
+    <div class="stage s3">
+      <h4>第三阶段 · 人类反馈强化学习</h4>
+      <div class="sub">RLHF / DPO</div>
+      <ul>
+        <li>目标：让输出更符合人类偏好（有帮助、无害、诚实）</li>
+        <li>数据：人类对多个回答的排序打分</li>
+        <li>学到：拒绝有害请求、承认不确定、语气得体</li>
+        <li>产物：那个会道歉、会拒绝、会说「我不确定」的助手</li>
+      </ul>
+      <div class="num">数据量 ≈ 10⁴–10⁵ 组偏好<br>算力占比 ≈ 0.5%</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <div class="card-label">为什么第三阶段这么重要</div>
+    <p style="font-size:13.5px;color:var(--dim);line-height:1.9">
+      预训练模型的目标是「续写得像网上的文字」——这包括续写出谣言、偏见、诈骗话术。
+      RLHF 做的事是把目标从「像不像」改成「好不好」。<br><br>
+      <span style="color:var(--amber)">但要注意一个根本限制：RLHF 只调整了输出的倾向，没有增加模型的知识。</span>
+      模型不知道的事，怎么调都是编。这就是幻觉的来源——它不是故障，是「预测下一个词」这个目标本身的副产品。
+    </p>
+  </div>
+</section>
+
+<!-- ==================== 08 全景 ==================== -->
+<section class="chapter" id="ch8">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 08</div>
+    <h2>完整链路串起来</h2>
+    <p>一次完整的前向计算，就是这七步。整个过程中<span class="hl">没有任何一步在做逻辑推理</span>——
+       只有矩阵乘法、softmax、和采样。所谓「推理能力」，是这些运算在数千亿参数上涌现出来的结果。</p>
+  </div>
+
+  <div class="card">
+    <div class="pipeline">
+      <div class="pipe-row">
+        <div class="pipe-idx">1</div>
+        <div class="pipe-body"><div class="t">分词</div><div class="d">文本 → 词元序列 → 整数 ID 序列</div></div>
+        <div class="pipe-tag" style="background:rgba(96,165,250,.13);color:var(--blue)">Tokenizer</div>
+      </div>
+      <div class="pipe-row">
+        <div class="pipe-idx">2</div>
+        <div class="pipe-body"><div class="t">嵌入</div><div class="d">每个 ID 查表 → D 维向量（4096 维）</div></div>
+        <div class="pipe-tag" style="background:rgba(96,165,250,.13);color:var(--blue)">Embedding</div>
+      </div>
+      <div class="pipe-row">
+        <div class="pipe-idx">3</div>
+        <div class="pipe-body"><div class="t">位置编码</div><div class="d">注入「第几个词」的信息，否则模型无法感知顺序</div></div>
+        <div class="pipe-tag" style="background:rgba(167,139,250,.13);color:var(--violet)">Positional</div>
+      </div>
+      <div class="pipe-row">
+        <div class="pipe-idx">4</div>
+        <div class="pipe-body"><div class="t">N × Transformer 层</div><div class="d">自注意力（跨词混合）+ 前馈网络（逐词加工）+ 残差连接 + 归一化</div></div>
+        <div class="pipe-tag" style="background:rgba(167,139,250,.13);color:var(--violet)">×96 层</div>
+      </div>
+      <div class="pipe-row">
+        <div class="pipe-idx">5</div>
+        <div class="pipe-body"><div class="t">语言模型头</div><div class="d">最后一个词的隐状态 → 词表维度的 logits（约 15 万维）</div></div>
+        <div class="pipe-tag" style="background:rgba(251,191,36,.13);color:var(--amber)">LM Head</div>
+      </div>
+      <div class="pipe-row">
+        <div class="pipe-idx">6</div>
+        <div class="pipe-body"><div class="t">Softmax + 采样</div><div class="d">logits ÷ T → 概率分布 → 按概率抽一个词元</div></div>
+        <div class="pipe-tag" style="background:rgba(251,191,36,.13);color:var(--amber)">Sampling</div>
+      </div>
+      <div class="pipe-row">
+        <div class="pipe-idx">7</div>
+        <div class="pipe-body"><div class="t">拼回输入，回到第 4 步</div><div class="d">直到产出结束符或达到长度上限</div></div>
+        <div class="pipe-tag" style="background:rgba(52,211,153,.13);color:var(--emerald)">Loop</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="border-color:rgba(251,191,36,.28);background:linear-gradient(170deg,rgba(251,191,36,.05),var(--bg2))">
+    <div class="card-label">三个常见误解</div>
+    <p style="font-size:13.5px;color:var(--dim);line-height:1.95">
+      <span style="color:var(--rose)">✗</span> 它没有「理解」，只有统计相关性。但它压缩了人类全部公开文本，相关性有时比人类的理解更准确。<br>
+      <span style="color:var(--rose)">✗</span> 它不是数据库检索，不会去查证。它做的是「最可能的下一个词」，所以会流畅地编造。<br>
+      <span style="color:var(--rose)">✗</span> 参数不是「存下来的知识」。知识散布在数千亿个权重里，没有哪个神经元对应「法国首都是巴黎」。
+    </p>
+  </div>
+</section>
+
+<div class="footer">
+  <div class="qb">
+    「语言模型就是一个被训练来预测下一个词的函数。<br>
+    当这件事做得足够好，<span>理解就作为副产品出现了</span>。」
+  </div>
+  <div>大模型原理可视化 · 8 个交互模块 · 建议用电脑浏览，交互更完整</div>
+</div>
+
+<script>
+/* ============================================================
+   工具
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+/* 颜色插值：attention 热力图（深蓝 → 青 → 黄） */
+function heat(t){
+  t = clamp(t,0,1);
+  // 0 → #0e1626 ; 0.5 → #1d6f8e ; 1 → #fbbf24
+  const stops = [[14,22,38],[24,74,120],[34,150,180],[251,191,36]];
+  const seg = t*(stops.length-1);
+  const i = Math.min(Math.floor(seg), stops.length-2);
+  const f = seg - i;
+  const c = stops[i].map((v,k)=> Math.round(v + (stops[i+1][k]-v)*f));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+function heatText(t){ return t>0.55 ? '#0a1018' : '#c9d6ea'; }
+
+/* 确定性伪随机（同一个词每次同样的 ID） */
+function hash(str){
+  let h = 2166136261;
+  for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return Math.abs(h);
+}
+
+/* ============================================================
+   CHAPTER 01 · 分词
+   ============================================================ */
+const ZH_DICT = ['大模型','模型','本质','本质上','本质上是','预测','下一个','语言','生成','人工智能','智能',
+  '公司','工作','时间','问题','方法','技术','数据','系统','用户','服务','产品','市场','经济','国家',
+  '今天','明天','天气','公园','散步','快乐','学习','理解','注意','机制','机制是','原理','可视化','展示',
+  '一个','这个','那个','我们','他们','什么','怎么','因为','所以','但是','如果','可以','需要','没有',
+  '非常','特别','重要','简单','复杂','基本','核心','关键','过程','结果','效果','价值','意义'];
+const EN_WORDS = ['the','a','an','and','or','but','is','are','was','were','be','to','of','in','on','at','for',
+  'with','by','from','as','that','this','it','we','you','they','he','she','not','have','has','do','does',
+  'model','large','language','token','vector','attention','transformer','neural','network','predict',
+  'next','word','input','output','layer','embedding','softmax','probability','training','data',
+  'modern','current','basic','principle','visualize','demonstration','computer','science','system'];
+const EN_SUFFIX = ['ing','tion','ation','ment','ness','able','ible','ous','ive','ity','ies','ed','er','est','ly','s'];
+
+function tokenize(text){
+  const out = [];
+  let i = 0;
+  while(i < text.length){
+    const ch = text[i];
+    // 空白
+    if(/\s/.test(ch)){ i++; continue; }
+    // 中文
+    if(/[\u4e00-\u9fa5]/.test(ch)){
+      let matched = null;
+      for(const w of ZH_DICT){
+        if(text.startsWith(w, i) && w.length > 1 && (!matched || w.length > matched.length)) matched = w;
+      }
+      if(matched){ out.push(matched); i += matched.length; }
+      else { out.push(ch); i++; }
+      continue;
+    }
+    // 英文
+    if(/[a-zA-Z]/.test(ch)){
+      const m = text.slice(i).match(/^[a-zA-Z]+/);
+      const word = m[0];
+      if(EN_WORDS.includes(word.toLowerCase())){ out.push(word); i += word.length; continue; }
+      // 模拟 BPE：长词按后缀切
+      const suf = EN_SUFFIX.find(s => word.length > s.length+2 && word.toLowerCase().endsWith(s));
+      if(suf){
+        out.push(word.slice(0, word.length-suf.length));
+        out.push(word.slice(word.length-suf.length));
+        i += word.length;
+      } else if(word.length > 6){
+        out.push(word.slice(0,4)); out.push(word.slice(4)); i += word.length;
+      } else { out.push(word); i += word.length; }
+      continue;
+    }
+    // 数字 / 标点
+    const m2 = text.slice(i).match(/^[0-9]+/);
+    if(m2){ out.push(m2[0]); i += m2[0].length; continue; }
+    out.push(ch); i++;
+  }
+  return out;
+}
+
+const TOK_COLORS = [
+  ['rgba(34,211,238,.16)','rgba(34,211,238,.55)','#67e8f9'],
+  ['rgba(167,139,250,.16)','rgba(167,139,250,.55)','#c4b5fd'],
+  ['rgba(251,191,36,.16)','rgba(251,191,36,.55)','#fcd34d'],
+  ['rgba(52,211,153,.16)','rgba(52,211,153,.55)','#6ee7b7'],
+  ['rgba(96,165,250,.16)','rgba(96,165,250,.55)','#93c5fd'],
+  ['rgba(251,113,133,.16)','rgba(251,113,133,.55)','#fda4af'],
+];
+
+function renderTokens(){
+  const text = $('#tokInput').value || '';
+  const toks = tokenize(text);
+  const box = $('#tokOut');
+  box.innerHTML = '';
+  toks.forEach((t, i) => {
+    const c = TOK_COLORS[i % TOK_COLORS.length];
+    const el = document.createElement('span');
+    el.className = 'tok';
+    el.style.background = c[0];
+    el.style.borderColor = c[1];
+    el.style.color = c[2];
+    el.style.animationDelay = (i*22) + 'ms';
+    el.innerHTML = (t === ' ' ? '␣' : t.replace(/&/g,'&amp;').replace(/</g,'&lt;'))
+      + `<span class="id">${hash(t) % 150000}</span>`;
+    box.appendChild(el);
+  });
+  const charN = text.replace(/\s/g,'').length;
+  $('#sChar').textContent = charN;
+  $('#sTok').textContent = toks.length;
+  $('#sRatio').innerHTML = toks.length ? (charN/toks.length).toFixed(2) + '<small>字/词元</small>' : '—';
+}
+
+$('#tokBtn').addEventListener('click', renderTokens);
+$('#tokInput').addEventListener('keydown', e => { if(e.key === 'Enter') renderTokens(); });
+
+/* ============================================================
+   CHAPTER 02 · 向量空间
+   ============================================================ */
+const VOCAB = {
+  '国王':{x:250,y:150,c:'var(--cyan)',g:'人物'}, '男人':{x:200,y:235,c:'var(--cyan)',g:'人物'},
+  '女人':{x:320,y:225,c:'var(--cyan)',g:'人物'}, '女王':{x:372,y:140,c:'var(--cyan)',g:'人物'},
+  '北京':{x:600,y:130,c:'var(--violet)',g:'地点'}, '中国':{x:545,y:225,c:'var(--violet)',g:'地点'},
+  '巴黎':{x:668,y:225,c:'var(--violet)',g:'地点'}, '法国':{x:610,y:320,c:'var(--violet)',g:'地点'},
+  '猫':{x:170,y:372,c:'var(--amber)',g:'动物'}, '小猫':{x:120,y:432,c:'var(--amber)',g:'动物'},
+  '狗':{x:235,y:400,c:'var(--amber)',g:'动物'}, '小狗':{x:190,y:462,c:'var(--amber)',g:'动物'},
+};
+const VEC_SCALE = 1.16;
+
+function toSvgXY(v){
+  return { x: (v.x-60)*VEC_SCALE, y: (v.y-90)*VEC_SCALE };
+}
+
+function drawVecSpace(highlight, resultPt){
+  const svg = $('#vecSvg');
+  svg.innerHTML = '';
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs) => {
+    const el = document.createElementNS(NS, tag);
+    for(const k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  };
+  // 网格
+  for(let gx=60; gx<800; gx+=100){
+    svg.appendChild(mk('line',{x1:gx,y1:40,x2:gx,y2:470,stroke:'rgba(30,42,69,.55)','stroke-width':1,'stroke-dasharray':'2 6'}));
+  }
+  for(let gy=60; gy<500; gy+=100){
+    svg.appendChild(mk('line',{x1:40,y1:gy,x2:790,y2:gy,stroke:'rgba(30,42,69,.55)','stroke-width':1,'stroke-dasharray':'2 6'}));
+  }
+  // 词点
+  Object.entries(VOCAB).forEach(([w, v]) => {
+    const p = toSvgXY(v);
+    const isHi = highlight && highlight.includes(w);
+    const circle = mk('circle',{
+      cx:p.x, cy:p.y, r:isHi?9:6,
+      fill:v.c, opacity:isHi?1:.82,
+      style:'transition:all .35s'
+    });
+    if(isHi){ circle.setAttribute('stroke','#fff'); circle.setAttribute('stroke-width','2'); }
+    svg.appendChild(circle);
+    const txt = mk('text',{
+      x:p.x+13, y:p.y+4, fill:isHi?'#e2e8f0':'#8b9ab5',
+      'font-size':isHi?13.5:12, style:'transition:all .35s',
+      'font-family':'-apple-system,"PingFang SC","Microsoft YaHei",sans-serif'
+    });
+    txt.textContent = w;
+    svg.appendChild(txt);
+  });
+  // 运算结果
+  if(resultPt){
+    const p = toSvgXY(resultPt);
+    const star = mk('circle',{cx:p.x,cy:p.y,r:12,fill:'var(--emerald)',opacity:.22});
+    svg.appendChild(star);
+    svg.appendChild(mk('circle',{cx:p.x,cy:p.y,r:7,fill:'var(--emerald)',stroke:'#fff','stroke-width':2}));
+    const t2 = mk('text',{x:p.x+16,y:p.y+5,fill:'var(--emerald)','font-size':14,'font-weight':700,
+      'font-family':'-apple-system,"PingFang SC",sans-serif'});
+    t2.textContent = '≈ 运算结果';
+    svg.appendChild(t2);
+  }
+}
+
+const VEC_DEMOS = {
+  'king-man-woman': {
+    hi:['国王','男人','女人'],
+    res:{x:325,y:152},
+    label:'国王(250,150) − 男人(200,235) + 女人(320,225) = (370,140) → 正好落在「女王」附近'
+  },
+  'paris-china-france': {
+    hi:['北京','中国','法国'],
+    res:{x:670,y:222},
+    label:'北京(600,130) − 中国(545,225) + 法国(610,320) = (665,225) → 落在「巴黎」附近'
+  },
+  'cat-kitten': {
+    hi:['猫','小猫'],
+    res:{x:120,y:430},
+    label:'「猫」与「小猫」在向量空间里距离很近 —— 相近概念天然聚在一起，无需人工标注'
+  }
+};
+
+$$('[data-vec]').forEach(b => {
+  b.addEventListener('click', () => {
+    const d = VEC_DEMOS[b.dataset.vec];
+    drawVecSpace(d.hi, d.res);
+  });
+});
+$('#vecReset').addEventListener('click', () => drawVecSpace(null, null));
+
+/* 向量色条 */
+(function renderVecBars(){
+  const box = $('#vecBars');
+  const h = hash('大模型');
+  for(let i=0;i<128;i++){
+    const v = Math.sin(h*0.013 + i*0.37) * Math.cos(i*0.11 + h*0.003);
+    const val = v * 0.85;
+    const d = document.createElement('div');
+    const hgt = Math.abs(val)*56 + 2;
+    d.style.height = hgt + 'px';
+    d.style.background = val >= 0
+      ? `rgba(34,211,238,${0.35 + Math.abs(val)*0.6})`
+      : `rgba(251,113,133,${0.35 + Math.abs(val)*0.6})`;
+    d.title = val.toFixed(3);
+    box.appendChild(d);
+  }
+})();
+
+/* ============================================================
+   CHAPTER 03 · Self-Attention
+   ============================================================ */
+const ATT_TOKENS = ['小猫','没有','跳上','桌子','因为','它','太','累'];
+const ATT_MATRIX = [
+  [1.00,0,0,0,0,0,0,0],
+  [0.72,0.28,0,0,0,0,0,0],
+  [0.58,0.10,0.32,0,0,0,0,0],
+  [0.06,0.04,0.74,0.16,0,0,0,0],
+  [0.22,0.03,0.30,0.12,0.33,0,0,0],
+  [0.62,0.02,0.08,0.03,0.06,0.19,0,0],
+  [0.08,0.02,0.04,0.03,0.05,0.70,0.08,0],
+  [0.24,0.02,0.05,0.02,0.06,0.42,0.13,0.06],
+];
+const ATT_NOTES = [
+  '第一个词只能看自己 —— 因果掩码让它没有别的选择。',
+  '「没有」主要回看「小猫」：否定的是小猫的动作。',
+  '「跳上」同时关注施动者「小猫」(0.58) 和方向「桌子」—— 注意此时还没轮到「桌子」出现。',
+  '「桌子」反过来强烈关注「跳上」(0.74)：它要确定自己是被哪个动作作用的对象。',
+  '「因为」把前面整句收拢成一个因果前提，权重分散在「跳上」和「小猫」上。',
+  '关键一步：「它」把 62% 的注意力给了「小猫」—— 代词消解就发生在这里，没有任何显式规则。',
+  '「太」几乎全部投向「它」(0.70)，为修饰一个属性做准备。',
+  '「累」同时回看「它」(0.42) 和「小猫」(0.24) —— 述语和它的主语在深层重新绑定。',
+];
+
+function buildAttnGrid(container, tokens, matrix, opt = {}){
+  const n = tokens.length;
+  container.style.gridTemplateColumns = `62px repeat(${n}, minmax(0,1fr))`;
+  container.innerHTML = '';
+  // 表头行
+  container.appendChild(document.createElement('div'));
+  tokens.forEach(t => {
+    const d = document.createElement('div');
+    d.className = 'attn-col-label';
+    d.textContent = t;
+    container.appendChild(d);
+  });
+  // 数据行
+  matrix.forEach((row, i) => {
+    const rl = document.createElement('div');
+    rl.className = 'attn-row-label';
+    rl.textContent = tokens[i];
+    container.appendChild(rl);
+    row.forEach((v, j) => {
+      const cell = document.createElement('div');
+      cell.className = 'attn-cell';
+      cell.dataset.r = i; cell.dataset.c = j;
+      const masked = j > i;
+      if(masked){
+        cell.style.background = 'repeating-linear-gradient(45deg,#0b1120,#0b1120 3px,#131c30 3px,#131c30 6px)';
+        cell.style.color = 'rgba(91,107,133,.35)';
+        cell.textContent = '·';
+        cell.title = '被因果掩码遮蔽（不能看未来）';
+      } else {
+        cell.style.background = heat(v);
+        cell.style.color = heatText(v);
+        cell.textContent = v >= 0.02 ? v.toFixed(2) : '';
+        cell.title = `${tokens[i]} → ${tokens[j]}：${(v*100).toFixed(0)}%`;
+      }
+      container.appendChild(cell);
+    });
+  });
+  // 交互：高亮整行（鼠标悬停 + 手机轻触都支持）
+  container.querySelectorAll('.attn-cell').forEach(cell => {
+    const activate = () => {
+      const r = +cell.dataset.r;
+      container.querySelectorAll('.attn-cell').forEach(c => c.classList.remove('hi'));
+      container.querySelectorAll('.attn-row-label').forEach(l => l.classList.remove('hi-row'));
+      container.querySelectorAll(`.attn-cell[data-r="${r}"]`).forEach(c => c.classList.add('hi'));
+      const labels = container.querySelectorAll('.attn-row-label');
+      if(labels[r]) labels[r].classList.add('hi-row');
+      if(opt.onRow) opt.onRow(r);
+    };
+    cell.addEventListener('mouseenter', activate);
+    cell.addEventListener('click', activate);
+    cell.addEventListener('touchstart', activate, {passive: true});
+  });
+}
+
+buildAttnGrid($('#attnGrid'), ATT_TOKENS, ATT_MATRIX, {
+  onRow: r => { $('#attnNote').innerHTML = `<span style="color:var(--cyan)">${ATT_TOKENS[r]}</span> 在看：${ATT_NOTES[r]}`; }
+});
+$('#attnNote').innerHTML = '把鼠标移到（手机上轻触）矩阵任意一行，看这个词在关注谁。右上角的条纹区是被<b style="color:var(--amber)">因果掩码</b>遮住的未来词——GPT 类模型只能看前文，这是它能用于生成的前提。';
+
+/* 四步动画 */
+let attnStep = -1;
+function setAttnStep(s){
+  attnStep = s;
+  $$('#attnSteps .step').forEach(el => {
+    el.classList.toggle('on', +el.dataset.s <= s);
+  });
+  const hint = $('#attnStepHint');
+  const msgs = ['已投影出 Q/K/V 三套表示','得到 8×8 的相关度分数表','权重已归一化，每行和为 1','完成：信息已跨位置混合'];
+  hint.textContent = s < 0 ? '点「下一步」开始' : msgs[s];
+  if(s >= 0){
+    // 让对应步骤的矩阵视觉突出
+    const grid = $('#attnGrid');
+    grid.style.filter = s < 2 ? 'grayscale(.55) brightness(.75)' : 'none';
+    grid.style.transition = 'filter .4s';
+  } else {
+    $('#attnGrid').style.filter = 'none';
+  }
+}
+$('#attnNext').addEventListener('click', () => setAttnStep(attnStep >= 3 ? -1 : attnStep + 1));
+$('#attnResetStep').addEventListener('click', () => setAttnStep(-1));
+
+/* ============================================================
+   CHAPTER 04 · 多层堆叠
+   ============================================================ */
+const LAYER_MODES = {
+  low: {
+    name:'局部模式', color:'var(--blue)',
+    matrix:[
+      [1.00,0,0,0,0,0,0,0],
+      [0.45,0.55,0,0,0,0,0,0],
+      [0.08,0.42,0.50,0,0,0,0,0],
+      [0.05,0.10,0.42,0.43,0,0,0,0],
+      [0.03,0.06,0.12,0.42,0.37,0,0,0],
+      [0.02,0.04,0.07,0.11,0.42,0.34,0,0],
+      [0.02,0.03,0.05,0.08,0.12,0.42,0.28,0],
+      [0.01,0.02,0.03,0.05,0.09,0.13,0.40,0.27],
+    ],
+    note:'<b style="color:var(--blue)">浅层（第 1–8 层）</b>：注意力几乎只落在相邻的词上，形成一条对角线。它在这一步做的事情是<b>识别词形、搭配、局部语法</b>——比如「跳」后面通常跟「上」。'
+  },
+  mid: {
+    name:'句法模式', color:'var(--violet)',
+    matrix:[
+      [1.00,0,0,0,0,0,0,0],
+      [0.78,0.22,0,0,0,0,0,0],
+      [0.55,0.30,0.15,0,0,0,0,0],
+      [0.10,0.05,0.72,0.13,0,0,0,0],
+      [0.15,0.05,0.45,0.10,0.25,0,0,0],
+      [0.40,0.03,0.10,0.04,0.08,0.35,0,0],
+      [0.10,0.02,0.06,0.03,0.05,0.62,0.12,0],
+      [0.35,0.03,0.08,0.04,0.10,0.28,0.06,0.06],
+    ],
+    note:'<b style="color:var(--violet)">中层（第 9–48 层）</b>：注意力开始跨越更远的距离，形成主谓宾的结构关系。「跳上」强烈指向「小猫」和「桌子」，说明它在这一步<b>搭建句法树</b>——谁对谁做了什么。'
+  },
+  high: {
+    name:'语义模式', color:'var(--cyan)',
+    matrix: ATT_MATRIX,
+    note:'<b style="color:var(--cyan)">深层（第 49–96 层）</b>：「它」把 62% 的注意力投给「小猫」，完成代词消解；「累」把主语重新绑定。这一层编码的已经不是词或句法，而是<b>指代、因果、话题</b>——也就是我们称之为「理解」的东西。'
+  }
+};
+
+const LAYER_ITEMS = [
+  {n:'L96', d:'输出层：准备映射到词表', v:'high'},
+  {n:'L80', d:'话题与指代整合', v:'high'},
+  {n:'L64', d:'长距离语义依赖', v:'high'},
+  {n:'L48', d:'—— 分界 ——', v:'mid'},
+  {n:'L40', d:'句法结构成型', v:'mid'},
+  {n:'L24', d:'短语与搭配识别', v:'mid'},
+  {n:'L16', d:'—— 分界 ——', v:'low'},
+  {n:'L08', d:'词形与局部语法', v:'low'},
+  {n:'L01', d:'输入嵌入 + 位置编码', v:'low'},
+];
+
+function renderLayers(){
+  const box = $('#layerList');
+  box.innerHTML = '';
+  LAYER_ITEMS.forEach((it, i) => {
+    const el = document.createElement('div');
+    el.className = 'layer' + (i === LAYER_ITEMS.length-1 ? ' on' : '');
+    const col = LAYER_MODES[it.v].color;
+    el.innerHTML = `<span class="ln">${it.n}</span>
+      <span class="ld">${it.d}</span>
+      <span class="lv" style="background:${col}22;color:${col}">${LAYER_MODES[it.v].name}</span>`;
+    el.addEventListener('click', () => {
+      box.querySelectorAll('.layer').forEach(x => x.classList.remove('on'));
+      el.classList.add('on');
+      const mode = LAYER_MODES[it.v];
+      buildAttnGrid($('#layerAttn'), ATT_TOKENS, mode.matrix);
+      $('#layerNote').innerHTML = mode.note;
+    });
+    box.appendChild(el);
+  });
+}
+renderLayers();
+buildAttnGrid($('#layerAttn'), ATT_TOKENS, LAYER_MODES.low.matrix);
+$('#layerNote').innerHTML = LAYER_MODES.low.note;
+
+/* ============================================================
+   CHAPTER 05 · 概率分布与采样
+   ============================================================ */
+const CANDIDATES = [
+  { w:'散步', logit:8.4 },
+  { w:'玩',   logit:7.2 },
+  { w:'看花', logit:6.8 },
+  { w:'跑步', logit:6.1 },
+  { w:'野餐', logit:5.7 },
+  { w:'坐着', logit:4.9 },
+  { w:'拍照', logit:4.4 },
+  { w:'游泳', logit:3.1 },
+];
+
+function softmaxProb(logits, T){
+  const exps = logits.map(l => Math.exp(l / T));
+  const sum = exps.reduce((a,b) => a+b, 0);
+  return exps.map(e => e / sum);
+}
+
+function renderProbs(){
+  const T = parseFloat($('#tempSlider').value);
+  const topP = parseFloat($('#toppSlider').value);
+  const topK = parseInt($('#topkSlider').value);
+  $('#tempVal').textContent = T.toFixed(2);
+  $('#toppVal').textContent = topP.toFixed(2);
+  $('#topkVal').textContent = topK;
+
+  const probs = softmaxProb(CANDIDATES.map(c => c.logit), T);
+  const pairs = CANDIDATES.map((c,i) => ({...c, p:probs[i]}))
+    .sort((a,b) => b.p - a.p);
+
+  // top-k 截断
+  const afterK = pairs.slice(0, topK);
+  // top-p 截断（累积概率）
+  let acc = 0; const keep = new Set();
+  for(const it of afterK){
+    keep.add(it.w); acc += it.p;
+    if(acc >= topP) break;
+  }
+
+  const box = $('#probOut');
+  box.innerHTML = '';
+  pairs.forEach(it => {
+    const isCut = !keep.has(it.w);
+    const row = document.createElement('div');
+    row.className = 'prow' + (isCut ? ' cut' : '');
+    const hue = isCut ? 'cut' : (it.p > 0.5 ? 'hi' : it.p > 0.15 ? 'mid' : 'low');
+    const GRAD = {
+      hi:  ['#0d9db3','#22d3ee'],
+      mid: ['#7c5cd6','#a78bfa'],
+      low: ['#3b82f6','#60a5fa'],
+      cut: ['#28323f','#3a465a']
+    };
+    const g2 = GRAD[hue];
+    row.innerHTML = `
+      <span class="word">${it.w}</span>
+      <span class="bar-wrap">
+        <span class="bar" style="width:${Math.max(it.p*100,0.9)}%;background:linear-gradient(90deg,${g2[0]},${g2[1]});${isCut?'':'box-shadow:0 0 12px -2px '+g2[1]+'88'}">${it.p*100>=9?(it.p*100).toFixed(0)+'%':''}</span>
+      </span>
+      <span class="pct">${(it.p*100).toFixed(1)}%</span>`;
+    box.appendChild(row);
+  });
+
+  const keptProb = pairs.filter(p => keep.has(p.w)).reduce((a,b) => a+b.p, 0);
+  let effect = `保留 ${keep.size} 个候选，覆盖原始概率的 ${(keptProb*100).toFixed(1)}%`;
+  if(T < 0.35) effect += ' · 分布极度尖锐，几乎总是选第一名（接近贪心解码）';
+  else if(T < 0.85) effect += ' · 分布较集中，输出稳定但不死板 —— 常用区间';
+  else if(T < 1.4) effect += ' · 分布变平坦，开始出现意外用词';
+  else effect += ' · 分布接近均匀，输出发散、容易出现语无伦次';
+  $('#tempEffect').textContent = effect;
+}
+
+['#tempSlider','#toppSlider','#topkSlider'].forEach(s => {
+  $(s).addEventListener('input', renderProbs);
+});
+renderProbs();
+
+/* ============================================================
+   CHAPTER 06 · 自回归生成
+   ============================================================ */
+const GEN_PROMPT = ['今天','天气','真好','，','我们','去','公园'];
+const GEN_STEPS = [
+  { tok:'散步', cands:[['散步',0.74],['玩',0.13],['看花',0.08],['跑步',0.03]] },
+  { tok:'，',   cands:[['，',0.61],['。',0.22],['然后',0.11],['吧',0.04]] },
+  { tok:'看看', cands:[['看看',0.42],['看',0.28],['赏',0.17],['拍',0.09]] },
+  { tok:'花',   cands:[['花',0.55],['风景',0.24],['树',0.12],['湖',0.06]] },
+  { tok:'。',   cands:[['。',0.68],['，',0.19],['吧',0.09],['！',0.03]] },
+];
+
+let genIdx = 0;
+let genRunning = false;
+
+function renderGen(){
+  const out = $('#genOut');
+  let html = '<span class="done">' + GEN_PROMPT.join('') + '</span>';
+  GEN_STEPS.slice(0, genIdx).forEach((s, i) => {
+    const fresh = (i === genIdx-1) ? ' fresh' : '';
+    html += `<span class="gen${fresh}">${s.tok}</span>`;
+  });
+  if(genIdx < GEN_STEPS.length) html += '<span class="cursor"></span>';
+  out.innerHTML = html;
+
+  $('#genStep').textContent = `第 ${genIdx} 步` + (genIdx < GEN_STEPS.length && genIdx > 0
+    ? ` · 上一步候选：${GEN_STEPS[genIdx-1].cands.map(c => `${c[0]} ${(c[1]*100).toFixed(0)}%`).join(' / ')}`
+    : '');
+
+  const kv = $('#kvOut');
+  kv.innerHTML = '';
+  GEN_PROMPT.forEach(t => {
+    const d = document.createElement('span');
+    d.className = 'kv cached';
+    d.textContent = t;
+    kv.appendChild(d);
+  });
+  GEN_STEPS.slice(0, genIdx).forEach(t => {
+    const d = document.createElement('span');
+    d.className = 'kv cached';
+    d.textContent = t.tok;
+    kv.appendChild(d);
+  });
+}
+
+async function runGen(){
+  if(genRunning) return;
+  if(genIdx >= GEN_STEPS.length) genIdx = 0;
+  genRunning = true;
+  $('#genBtn').classList.add('off');
+  while(genIdx < GEN_STEPS.length){
+    genIdx++;
+    renderGen();
+    await sleep(780);
+  }
+  genRunning = false;
+  $('#genBtn').classList.remove('off');
+  $('#genStep').textContent = '完成 · 共生成 ' + GEN_STEPS.length + ' 个词元';
+}
+
+$('#genBtn').addEventListener('click', runGen);
+$('#genReset').addEventListener('click', () => {
+  if(genRunning) return;
+  genIdx = 0;
+  renderGen();
+});
+renderGen();
+
+/* ============================================================
+   导航高亮
+   ============================================================ */
+const sections = $$('section.chapter');
+const navLinks = $$('.navbar a');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      const id = e.target.id;
+      navLinks.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
+    }
+  });
+}, { rootMargin: '-42% 0px -52% 0px' });
+sections.forEach(s => obs.observe(s));
+
+/* 首屏渲染 */
+renderTokens();
+drawVecSpace(null, null);
+</script>
+</body>
+</html>
