@@ -49,7 +49,10 @@ code,.mono{font-family:"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
   padding:18px 30px; border:1px solid var(--line); border-radius:14px;
   background:rgba(17,26,46,.7); backdrop-filter:blur(8px);
   opacity:0; animation:fadeUp .8s .46s forwards;
+  display:flex; flex-wrap:wrap; justify-content:center; align-items:center;
+  gap:5px 10px; max-width:min(94vw,760px);
 }
+.eq .seg{white-space:nowrap}
 .eq .v{color:var(--cyan)} .eq .a{color:var(--amber)} .eq .r{color:var(--emerald)}
 @keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
 .hero-eyebrow,.hero h1,.hero-sub,.eq{transform:translateY(22px)}
@@ -343,7 +346,7 @@ input[type=range]::-webkit-slider-thumb{
     把这件事做到极致，就长出了推理、翻译、写代码这些「智能」。
   </div>
   <div class="eq">
-    文本 <span class="v">→</span> 词元 <span class="v">→</span> 向量 <span class="v">→</span> 注意力×N层 <span class="v">→</span> <span class="a">概率分布</span> <span class="v">→</span> <span class="r">采样一个词</span>
+    <span class="seg">文本</span><span class="v">→</span><span class="seg">词元</span><span class="v">→</span><span class="seg">向量</span><span class="v">→</span><span class="seg">注意力×N层</span><span class="v">→</span><span class="seg a">概率分布</span><span class="v">→</span><span class="seg r">采样一个词</span>
   </div>
 </div>
 
