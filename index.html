@@ -162,16 +162,85 @@ input[type=range]::-webkit-slider-thumb{
 .stat .v{font-size:21px; font-weight:700; font-family:"SF Mono",monospace; color:var(--cyan)}
 .stat .v small{font-size:11px; color:var(--dim); font-weight:400; margin-left:3px}
 
-/* ============ 第2章 向量 ============ */
-.vecspace{
-  position:relative; width:100%; aspect-ratio:16/10; background:#070b14;
-  border:1px solid var(--line); border-radius:13px; overflow:hidden;
+/* ============ 第2章 向量化 ============ */
+/* 2.1 ID vs 向量 */
+.idvec{display:grid; grid-template-columns:1fr 34px 1fr; gap:12px; align-items:stretch}
+.idvec-col{border:1px solid var(--line); border-radius:12px; padding:14px 15px; background:#080d18}
+.idvec-col.bad{border-color:rgba(251,113,133,.28)}
+.idvec-col.good{border-color:rgba(52,211,153,.3); background:rgba(52,211,153,.035)}
+.idvec-t{font-size:12.5px; font-weight:700; margin-bottom:11px; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.idvec-tag{font-size:9.5px; font-weight:600; padding:1px 7px; border-radius:4px; letter-spacing:.03em}
+.idvec-col.bad .idvec-tag{background:rgba(251,113,133,.14); color:var(--rose)}
+.idvec-col.good .idvec-tag{background:rgba(52,211,153,.14); color:var(--emerald)}
+.idvec-rows{display:flex; flex-direction:column; gap:5px; margin-bottom:11px}
+.idvec-row{display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:12px}
+.idvec-row span{color:var(--dim); flex-shrink:0}
+.idvec-row code{font-family:"SF Mono",monospace; font-size:11.5px; color:var(--text)}
+.idvec-row.vec code{color:var(--emerald); font-size:10.5px}
+.idvec-col.bad .idvec-row code{color:var(--rose)}
+.idvec-note{font-size:11.5px; color:var(--dim2); line-height:1.6; border-top:1px dashed var(--line); padding-top:9px}
+.idvec-note b{color:var(--dim)}
+.idvec-arrow{display:flex; align-items:center; justify-content:center; color:var(--cyan); font-size:20px; font-weight:700}
+
+/* 2.2 3D 场景 */
+.v3box{
+  position:relative; width:100%; height:400px; border-radius:13px; overflow:hidden;
+  border:1px solid var(--line); background:radial-gradient(ellipse at 50% 45%,#0b1322,#06090f 78%);
+  cursor:grab; touch-action:none;
 }
-.vecspace svg{position:absolute; inset:0; width:100%; height:100%}
-.legend{display:flex; gap:17px; flex-wrap:wrap; margin-top:13px; font-size:12px; color:var(--dim)}
-.legend i{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px}
+.v3box:active{cursor:grabbing}
+.v3box canvas{display:block; width:100%; height:100%}
+.v3hud{
+  position:absolute; top:11px; left:13px; font-family:"SF Mono",monospace; font-size:10.5px;
+  color:var(--dim2); line-height:1.7; pointer-events:none; z-index:2;
+}
+.v3hud b{color:var(--cyan); font-weight:600}
+.v3legend{
+  position:absolute; bottom:10px; left:13px; right:13px; display:flex; gap:15px;
+  font-size:11px; color:var(--dim2); pointer-events:none; z-index:2; flex-wrap:wrap;
+}
+.v3legend i{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px}
+.v3hint{margin-left:auto; color:var(--dim2); opacity:.7}
+.v3fail{
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  text-align:center; padding:24px; color:var(--dim); font-size:13px; line-height:1.8;
+}
+
+/* 2.3 相似度 */
+.sim-pick{display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap}
+.sim-pick select{
+  flex:1; min-width:110px; background:#080d18; border:1px solid var(--line); border-radius:8px;
+  padding:9px 11px; color:var(--text); font-size:13px; font-family:inherit; cursor:pointer; outline:none;
+}
+.sim-pick select:focus{border-color:var(--cyan)}
+.sim-vs{font-size:11px; color:var(--dim2); font-family:"SF Mono",monospace}
+.sim-body{display:grid; grid-template-columns:1fr 168px; gap:18px; align-items:center}
+.sim-bars{display:flex; flex-direction:column; gap:9px; min-width:0}
+.sim-bar-row{display:flex; align-items:center; gap:9px; min-width:0}
+.sim-w{font-size:12.5px; color:var(--text); width:46px; text-align:right; flex-shrink:0; font-family:"SF Mono",monospace}
+.sim-bar-row .vecbars{flex:1; height:34px; margin:0; min-width:0}
+.sim-gauge{display:flex; flex-direction:column; align-items:center; gap:2px}
+.sim-gauge-svg{width:100%; max-width:150px; height:auto}
+.sim-score{text-align:center; line-height:1.1}
+.sim-score span{font-family:"SF Mono",monospace; font-size:25px; font-weight:700; color:var(--cyan)}
+.sim-score small{display:block; font-size:10px; color:var(--dim2); letter-spacing:.12em; margin-top:2px}
+.sim-verdict{
+  margin-top:13px; padding:10px 13px; border-radius:9px; font-size:12.5px;
+  background:#080d18; border:1px solid var(--line); color:var(--dim); line-height:1.6;
+}
+.sim-verdict b{color:var(--text)}
+
+/* 2.4 维度 */
 .vecbars{display:flex; gap:1.5px; height:56px; align-items:flex-end; margin-top:9px}
+.vecbars.tall{height:74px; gap:2px}
 .vecbars div{flex:1; border-radius:1px; min-height:2px}
+.dimwhy{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:11px; margin-top:14px}
+.dimwhy-item{
+  font-size:12px; color:var(--dim2); line-height:1.65; padding:11px 13px;
+  background:#080d18; border:1px solid var(--line); border-radius:9px;
+}
+.dimwhy-item b{display:block; color:var(--text); font-size:12.5px; margin-bottom:4px}
+.dimwhy-item .hl{color:var(--amber)}
 
 /* ============ 第3章 Attention ============ */
 .attn-grid{
@@ -363,6 +432,7 @@ input[type=range]::-webkit-slider-thumb{
   .qkv-card{padding:7px}
   .attn-note{font-size:11.5px; margin-top:6px; line-height:1.5}
   .card{padding:15px}
+  .v3box{height:352px}
 }
 
 @media(max-width:640px){
@@ -401,6 +471,14 @@ input[type=range]::-webkit-slider-thumb{
   .prow .pct{min-width:46px; font-size:11.5px}
   .qkv{grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px}
   .qkv-card{padding:10px 6px}
+  /* 第2章：小屏堆叠 */
+  .idvec{grid-template-columns:1fr; gap:8px}
+  .idvec-arrow{transform:rotate(90deg); padding:1px 0; font-size:17px}
+  .v3box{height:310px}
+  .sim-body{grid-template-columns:1fr; gap:13px}
+  .sim-gauge{flex-direction:row; justify-content:center; gap:15px}
+  .sim-score{text-align:left}
+  .sim-score span{font-size:22px}
 }
 </style>
 </head>
@@ -466,36 +544,101 @@ input[type=range]::-webkit-slider-thumb{
 <section class="chapter" id="ch2">
   <div class="ch-head">
     <div class="ch-num">CHAPTER 02</div>
-    <h2>每个词元，变成一个四维向量</h2>
-    <p>词元 ID 查表得到<b>嵌入向量（Embedding）</b>——真实模型里通常是 4096 维。这里把高维空间压到二维来观察：
-       语义相近的词会挨在一起，而且向量运算能表达含义关系——<span class="hl">国王 − 男人 + 女人 ≈ 女王</span>。</p>
+    <h2>每个词元，变成一个 4096 维的方向</h2>
+    <p>向量化（Embedding）解决的核心问题是：<b>让「意思」变成可计算的数字</b>。
+       词表 ID 只是一个编号，<span class="hl">猫和狗在数学上毫无关系</span>；变成向量之后，它们之间的距离、夹角、差向量都有了含义。</p>
   </div>
 
+  <!-- ===== 2.1 ID vs 向量 ===== -->
   <div class="card">
-    <div class="card-label">词向量空间（二维投影，点击词的按钮看向量运算）</div>
-    <div class="vecspace">
-      <svg id="vecSvg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet"></svg>
-    </div>
-    <div class="ctl" style="margin-top:16px">
-      <button class="btn ghost" data-vec="king-man-woman">国王 − 男人 + 女人 = ?</button>
-      <button class="btn ghost" data-vec="paris-china-france">北京 − 中国 + 法国 = ?</button>
-      <button class="btn ghost" data-vec="cat-kitten">猫 → 小猫（相近语义）</button>
-      <button class="btn" id="vecReset">重置</button>
-    </div>
-    <div class="legend">
-      <span><i style="background:var(--cyan)"></i>人物</span>
-      <span><i style="background:var(--violet)"></i>地点</span>
-      <span><i style="background:var(--amber)"></i>动物</span>
-      <span><i style="background:var(--emerald)"></i>运算结果</span>
+    <div class="card-label">为什么不能直接用 ID</div>
+    <div class="idvec">
+      <div class="idvec-col bad">
+        <div class="idvec-t">词表 ID<span class="idvec-tag">孤立的编号</span></div>
+        <div class="idvec-rows">
+          <div class="idvec-row"><span>猫</span><code>15000</code></div>
+          <div class="idvec-row"><span>狗</span><code>16342</code></div>
+          <div class="idvec-row"><span>小猫</span><code>28917</code></div>
+        </div>
+        <div class="idvec-note">数值大小没有意义，<b>15000 和 16342 的差 1342 不代表任何语义</b>。无法比较、无法运算。</div>
+      </div>
+      <div class="idvec-arrow">→</div>
+      <div class="idvec-col good">
+        <div class="idvec-t">嵌入向量<span class="idvec-tag">连续的方向</span></div>
+        <div class="idvec-rows">
+          <div class="idvec-row vec"><span>猫</span><code>[0.21, −0.83, 0.44 …]</code></div>
+          <div class="idvec-row vec"><span>狗</span><code>[0.19, −0.79, 0.48 …]</code></div>
+          <div class="idvec-row vec"><span>小猫</span><code>[0.24, −0.81, 0.41 …]</code></div>
+        </div>
+        <div class="idvec-note">「猫」「狗」「小猫」的向量落在同一片区域，<b>相似度可以直接算出来</b>。</div>
+      </div>
     </div>
   </div>
 
+  <!-- ===== 2.2 3D 空间 ===== -->
   <div class="card">
-    <div class="card-label">一个词元的 128 维切片（每个色块 = 一维的数值）</div>
-    <div class="vecbars" id="vecBars"></div>
-    <p style="font-size:12px;color:var(--dim2);margin-top:11px">
-      每一维都没有人类可解释的含义，但整体方向编码了语义。青色为正值，玫红为负值，高度代表绝对值。
+    <div class="card-label">词向量空间 · 拖拽旋转 / 滚轮缩放</div>
+    <div id="vec3d" class="v3box">
+      <div class="v3hud" id="v3hud"></div>
+      <div class="v3legend">
+        <span><i style="background:#22d3ee"></i>人物</span>
+        <span><i style="background:#a78bfa"></i>地点</span>
+        <span><i style="background:#fbbf24"></i>动物</span>
+        <span class="v3hint">拖动旋转 · 滚轮 / 双指缩放</span>
+      </div>
+    </div>
+    <div class="ctl" style="margin-top:14px">
+      <button class="btn ghost" data-vec3d="gender">演示：男人 → 女人（性别方向）</button>
+      <button class="btn ghost" data-vec3d="king">演示：国王 − 男人 + 女人 = 女王</button>
+      <button class="btn ghost" data-vec3d="capital">演示：北京 − 中国 + 法国 = 巴黎</button>
+      <button class="btn" id="v3reset">重置</button>
+    </div>
+    <div id="v3note" class="attn-note"></div>
+  </div>
+
+  <!-- ===== 2.3 相似度 ===== -->
+  <div class="card">
+    <div class="card-label">两个词有多像 —— 余弦相似度 = 两个向量的夹角余弦</div>
+    <div class="sim">
+      <div class="sim-pick">
+        <select id="simA"></select>
+        <span class="sim-vs">vs</span>
+        <select id="simB"></select>
+      </div>
+      <div class="sim-body">
+        <div class="sim-bars">
+          <div class="sim-bar-row"><span class="sim-w" id="simAname">猫</span><div class="vecbars" id="simBarA"></div></div>
+          <div class="sim-bar-row"><span class="sim-w" id="simBname">狗</span><div class="vecbars" id="simBarB"></div></div>
+        </div>
+        <div class="sim-gauge">
+          <svg viewBox="0 0 120 70" class="sim-gauge-svg">
+            <path d="M 10 62 A 50 50 0 0 1 110 62" fill="none" stroke="#1e2a45" stroke-width="7" stroke-linecap="round"/>
+            <path id="simArc" d="M 10 62 A 50 50 0 0 1 110 62" fill="none" stroke="var(--cyan)" stroke-width="7"
+                  stroke-linecap="round" stroke-dasharray="157" stroke-dashoffset="157" style="transition:stroke-dashoffset .5s, stroke .5s"/>
+            <line id="simNeedle" x1="60" y1="62" x2="60" y2="18" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"
+                  style="transform-origin:60px 62px; transition:transform .5s"/>
+            <circle cx="60" cy="62" r="3.5" fill="#e2e8f0"/>
+          </svg>
+          <div class="sim-score"><span id="simVal">0.00</span><small>相似度</small></div>
+        </div>
+      </div>
+      <div class="sim-verdict" id="simVerdict"></div>
+    </div>
+    <p class="attn-note" style="margin-top:10px">
+      余弦相似度只看向量方向、不看长度，取值 −1～1。<b>越接近 1 表示语义越接近</b>。
+      模型判断「这个词和那个词意思像不像」，底层就是在算这个数。
     </p>
+  </div>
+
+  <!-- ===== 2.4 维度 ===== -->
+  <div class="card">
+    <div class="card-label">为什么非要 4096 维 —— 128 维切片的实际激活模式</div>
+    <div class="vecbars tall" id="vecBars"></div>
+    <div class="dimwhy">
+      <div class="dimwhy-item"><b>3 维不够</b>：只够放「性别 / 王室 / 物种」这几个轴，语义一撞就重叠</div>
+      <div class="dimwhy-item"><b>高维才可分</b>：4096 个轴能同时表达「正式程度 / 情感倾向 / 领域 / 语种 / 时代…」，维度越多，不同概念越不容易挤在一起</div>
+      <div class="dimwhy-item"><b>但人类看不见</b>：上面那个 3D 场景是 4096 维压到 3 维的结果，<span class="hl">必然会丢失信息</span>——这也是为什么词向量的可解释性一直很难做</div>
+    </div>
   </div>
 </section>
 
@@ -896,113 +1039,398 @@ $('#tokBtn').addEventListener('click', renderTokens);
 $('#tokInput').addEventListener('keydown', e => { if(e.key === 'Enter') renderTokens(); });
 
 /* ============================================================
-   CHAPTER 02 · 向量空间
+   CHAPTER 02 · 向量化（3D 词向量空间 + 余弦相似度）
    ============================================================ */
-const VOCAB = {
-  '国王':{x:250,y:150,c:'var(--cyan)',g:'人物'}, '男人':{x:200,y:235,c:'var(--cyan)',g:'人物'},
-  '女人':{x:320,y:225,c:'var(--cyan)',g:'人物'}, '女王':{x:372,y:140,c:'var(--cyan)',g:'人物'},
-  '北京':{x:600,y:130,c:'var(--violet)',g:'地点'}, '中国':{x:545,y:225,c:'var(--violet)',g:'地点'},
-  '巴黎':{x:668,y:225,c:'var(--violet)',g:'地点'}, '法国':{x:610,y:320,c:'var(--violet)',g:'地点'},
-  '猫':{x:170,y:372,c:'var(--amber)',g:'动物'}, '小猫':{x:120,y:432,c:'var(--amber)',g:'动物'},
-  '狗':{x:235,y:400,c:'var(--amber)',g:'动物'}, '小狗':{x:190,y:462,c:'var(--amber)',g:'动物'},
+/* 三维词坐标：性别轴≈y，王室/首都轴≈z */
+const VOCAB3D = {
+  '男人': { p:[ 2.0, -1.0, -1.0], c:0x22d3ee, g:'人物' },
+  '女人': { p:[ 2.0,  1.0, -1.0], c:0x22d3ee, g:'人物' },
+  '国王': { p:[ 2.5, -1.0,  1.0], c:0x22d3ee, g:'人物' },
+  '女王': { p:[ 2.5,  1.0,  1.0], c:0x22d3ee, g:'人物' },
+  '中国': { p:[ 0.0, -1.0, -2.0], c:0xa78bfa, g:'地点' },
+  '北京': { p:[ 0.0, -1.0,  0.0], c:0xa78bfa, g:'地点' },
+  '法国': { p:[-1.0,  1.0, -2.0], c:0xa78bfa, g:'地点' },
+  '巴黎': { p:[-1.0,  1.0,  0.0], c:0xa78bfa, g:'地点' },
+  '猫':   { p:[-2.5, -0.6,  2.0], c:0xfbbf24, g:'动物' },
+  '小猫': { p:[-2.5, -1.4,  2.4], c:0xfbbf24, g:'动物' },
+  '狗':   { p:[-3.2, -0.2,  2.2], c:0xfbbf24, g:'动物' },
+  '小狗': { p:[-3.2, -1.0,  2.6], c:0xfbbf24, g:'动物' },
 };
-const VEC_SCALE = 1.16;
+const GROUP_BASE = { '人物':[1.0,0.35,0.45], '地点':[0.45,1.0,0.30], '动物':[0.30,0.40,1.0] };
 
-function toSvgXY(v){
-  return { x: (v.x-60)*VEC_SCALE, y: (v.y-90)*VEC_SCALE };
+/* 由 3D 坐标派生的 64 维伪向量：前 3 维承载语义，其余为小幅噪声
+   → 余弦相似度与 3D 空间中的远近保持一致，可用来演示「相似度」 */
+function pseudoVec(word, dims = 64){
+  const info = VOCAB3D[word] || { p:[0.2, -0.3, 0.4], g:'人物' };
+  const base = GROUP_BASE[info.g];
+  const h = hash(word);
+  const v = [];
+  for(let i = 0; i < 3; i++){
+    v.push(base[i] * 2.5 + info.p[i] * 0.55);
+  }
+  for(let i = 3; i < dims; i++){
+    const n = Math.sin(h * 0.00013 + i * 1.73) * Math.cos(i * 0.41 + h * 0.000021);
+    v.push(n * 0.3);
+  }
+  return v;
 }
-
-function drawVecSpace(highlight, resultPt){
-  const svg = $('#vecSvg');
-  svg.innerHTML = '';
-  const NS = 'http://www.w3.org/2000/svg';
-  const mk = (tag, attrs) => {
-    const el = document.createElementNS(NS, tag);
-    for(const k in attrs) el.setAttribute(k, attrs[k]);
-    return el;
-  };
-  // 网格
-  for(let gx=60; gx<800; gx+=100){
-    svg.appendChild(mk('line',{x1:gx,y1:40,x2:gx,y2:470,stroke:'rgba(30,42,69,.55)','stroke-width':1,'stroke-dasharray':'2 6'}));
-  }
-  for(let gy=60; gy<500; gy+=100){
-    svg.appendChild(mk('line',{x1:40,y1:gy,x2:790,y2:gy,stroke:'rgba(30,42,69,.55)','stroke-width':1,'stroke-dasharray':'2 6'}));
-  }
-  // 词点
-  Object.entries(VOCAB).forEach(([w, v]) => {
-    const p = toSvgXY(v);
-    const isHi = highlight && highlight.includes(w);
-    const circle = mk('circle',{
-      cx:p.x, cy:p.y, r:isHi?9:6,
-      fill:v.c, opacity:isHi?1:.82,
-      style:'transition:all .35s'
-    });
-    if(isHi){ circle.setAttribute('stroke','#fff'); circle.setAttribute('stroke-width','2'); }
-    svg.appendChild(circle);
-    const txt = mk('text',{
-      x:p.x+13, y:p.y+4, fill:isHi?'#e2e8f0':'#8b9ab5',
-      'font-size':isHi?13.5:12, style:'transition:all .35s',
-      'font-family':'-apple-system,"PingFang SC","Microsoft YaHei",sans-serif'
-    });
-    txt.textContent = w;
-    svg.appendChild(txt);
-  });
-  // 运算结果
-  if(resultPt){
-    const p = toSvgXY(resultPt);
-    const star = mk('circle',{cx:p.x,cy:p.y,r:12,fill:'var(--emerald)',opacity:.22});
-    svg.appendChild(star);
-    svg.appendChild(mk('circle',{cx:p.x,cy:p.y,r:7,fill:'var(--emerald)',stroke:'#fff','stroke-width':2}));
-    const t2 = mk('text',{x:p.x+16,y:p.y+5,fill:'var(--emerald)','font-size':14,'font-weight':700,
-      'font-family':'-apple-system,"PingFang SC",sans-serif'});
-    t2.textContent = '≈ 运算结果';
-    svg.appendChild(t2);
-  }
+function cosineSim(a, b){
+  let dot = 0, na = 0, nb = 0;
+  for(let i = 0; i < a.length; i++){ dot += a[i]*b[i]; na += a[i]*a[i]; nb += b[i]*b[i]; }
+  return dot / (Math.sqrt(na) * Math.sqrt(nb));
 }
-
-const VEC_DEMOS = {
-  'king-man-woman': {
-    hi:['国王','男人','女人'],
-    res:{x:325,y:152},
-    label:'国王(250,150) − 男人(200,235) + 女人(320,225) = (370,140) → 正好落在「女王」附近'
-  },
-  'paris-china-france': {
-    hi:['北京','中国','法国'],
-    res:{x:670,y:222},
-    label:'北京(600,130) − 中国(545,225) + 法国(610,320) = (665,225) → 落在「巴黎」附近'
-  },
-  'cat-kitten': {
-    hi:['猫','小猫'],
-    res:{x:120,y:430},
-    label:'「猫」与「小猫」在向量空间里距离很近 —— 相近概念天然聚在一起，无需人工标注'
-  }
-};
-
-$$('[data-vec]').forEach(b => {
-  b.addEventListener('click', () => {
-    const d = VEC_DEMOS[b.dataset.vec];
-    drawVecSpace(d.hi, d.res);
-  });
-});
-$('#vecReset').addEventListener('click', () => drawVecSpace(null, null));
-
-/* 向量色条 */
-(function renderVecBars(){
-  const box = $('#vecBars');
-  const h = hash('大模型');
-  for(let i=0;i<128;i++){
-    const v = Math.sin(h*0.013 + i*0.37) * Math.cos(i*0.11 + h*0.003);
-    const val = v * 0.85;
+/* 通用向量色条渲染 */
+function renderBars(container, vec, maxBars){
+  if(!container) return;
+  container.innerHTML = '';
+  const arr = maxBars ? vec.slice(0, maxBars) : vec;
+  const peak = Math.max(...arr.map(Math.abs), 0.001);
+  arr.forEach(val => {
     const d = document.createElement('div');
-    const hgt = Math.abs(val)*56 + 2;
-    d.style.height = hgt + 'px';
+    const hgt = Math.abs(val)/peak;
+    d.style.height = (hgt*100) + '%';
     d.style.background = val >= 0
-      ? `rgba(34,211,238,${0.35 + Math.abs(val)*0.6})`
-      : `rgba(251,113,133,${0.35 + Math.abs(val)*0.6})`;
+      ? `rgba(34,211,238,${0.3 + hgt*0.65})`
+      : `rgba(251,113,133,${0.3 + hgt*0.65})`;
     d.title = val.toFixed(3);
-    box.appendChild(d);
+    container.appendChild(d);
+  });
+}
+
+/* ---------- three.js 动态加载（带降级） ---------- */
+let THREE = null;
+async function loadThree(){
+  if(THREE) return THREE;
+  const cdns = [
+    'https://unpkg.com/three@0.160.0/build/three.module.js',
+    'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+    'https://esm.sh/three@0.160.0'
+  ];
+  for(const url of cdns){
+    try{
+      const m = await import(/* @vite-ignore */ url);
+      if(m && m.Scene){ THREE = m; return THREE; }
+    }catch(e){ /* 尝试下一个 CDN */ }
   }
+  return null;
+}
+
+/* ---------- 3D 场景 ---------- */
+const V3 = {
+  scene:null, camera:null, renderer:null, arrows:[], raf:0,
+  theta:0.72, phi:1.16, radius:9.5, target:null,
+  dragging:false, lx:0, ly:0, autoRotate:true, ready:false
+};
+
+async function init3D(){
+  const box = document.getElementById('vec3d');
+  if(!box) return;
+  box.insertAdjacentHTML('beforeend', '<div class="v3fail" id="v3fail">正在加载 3D 场景…</div>');
+
+  const T = await loadThree();
+  if(!T){
+    document.getElementById('v3fail').innerHTML =
+      '⚠️ 3D 场景需要从 CDN 加载 three.js<br>当前网络不可用或离线打开，已跳过 3D 视图。<br>' +
+      '<span style="color:var(--dim2);font-size:12px">后面的相似度计算不受影响，仍然可用。</span>';
+    return;
+  }
+  document.getElementById('v3fail').remove();
+
+  const w = box.clientWidth, h = box.clientHeight;
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(45, w/h, 0.1, 100);
+  const renderer = new T.WebGLRenderer({ antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w, h);
+  box.appendChild(renderer.domElement);
+
+  const target = new T.Vector3(-0.4, -0.2, 0.3);
+  V3.scene = scene; V3.camera = camera; V3.renderer = renderer; V3.target = target;
+  V3.T = T;
+
+  // 雾效：增强远近层次
+  scene.fog = new T.FogExp2(0x070b14, 0.048);
+
+  // 空间参考网格
+  const grid = new T.GridHelper(12, 12, 0x24405f, 0x16263c);
+  grid.position.set(-0.4, -2.2, 0.3);
+  grid.material.transparent = true;
+  grid.material.opacity = 0.7;
+  scene.add(grid);
+
+  // 坐标轴
+  const axes = new T.AxesHelper(3.2);
+  axes.position.set(-0.4, -2.2, 0.3);
+  axes.material.transparent = true;
+  axes.material.opacity = 0.5;
+  scene.add(axes);
+  ['X', 'Y', 'Z'].forEach((ax, i) => {
+    const dir = [new T.Vector3(1,0,0), new T.Vector3(0,1,0), new T.Vector3(0,0,1)][i];
+    const lb = makeLabel(T, ax, ['#fb7185', '#34d399', '#60a5fa'][i], 0.6);
+    lb.position.set(-0.4, -2.2, 0.3).add(dir.clone().multiplyScalar(3.45));
+    scene.add(lb);
+  });
+
+  // 词点 + 标签
+  const sphereGeo = new T.SphereGeometry(0.115, 20, 20);
+  const glowGeo = new T.SphereGeometry(0.26, 16, 16);
+  const haloGeo = new T.SphereGeometry(0.2, 16, 16);
+  const lblScale = w < 640 ? 1.3 : 1;   // 窄屏放大标签
+  V3.nodes = {};
+  Object.entries(VOCAB3D).forEach(([word, info]) => {
+    const pos = new T.Vector3(...info.p);
+    const mesh = new T.Mesh(sphereGeo, new T.MeshBasicMaterial({ color: info.c }));
+    mesh.position.copy(pos);
+    scene.add(mesh);
+
+    const glow = new T.Mesh(glowGeo, new T.MeshBasicMaterial({
+      color: info.c, transparent:true, opacity:0.18, depthWrite:false
+    }));
+    glow.position.copy(pos);
+    scene.add(glow);
+
+    // 高亮光环（默认隐藏）
+    const halo = new T.Mesh(haloGeo, new T.MeshBasicMaterial({
+      color: 0xffffff, transparent:true, opacity:0, wireframe:true, depthWrite:false
+    }));
+    halo.position.copy(pos);
+    scene.add(halo);
+
+    const label = makeLabel(T, word, '#' + info.c.toString(16).padStart(6, '0'), lblScale);
+    label.position.copy(pos).add(new T.Vector3(0, 0.4, 0));
+    scene.add(label);
+
+    V3.nodes[word] = { mesh, glow, halo, label, pos };
+  });
+
+  // 交互：拖拽旋转
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', e => {
+    V3.dragging = true; V3.lx = e.clientX; V3.ly = e.clientY;
+    V3.autoRotate = false; el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', e => {
+    if(!V3.dragging) return;
+    V3.theta -= (e.clientX - V3.lx) * 0.0075;
+    V3.phi = Math.max(0.22, Math.min(Math.PI - 0.22, V3.phi - (e.clientY - V3.ly) * 0.0075));
+    V3.lx = e.clientX; V3.ly = e.clientY;
+  });
+  el.addEventListener('pointerup', e => {
+    V3.dragging = false; V3.autoRotate = true;
+    try{ el.releasePointerCapture(e.pointerId); }catch(_){}
+  });
+  el.addEventListener('wheel', e => {
+    e.preventDefault();
+    V3.radius = Math.max(4.5, Math.min(20, V3.radius + Math.sign(e.deltaY) * 0.7));
+  }, { passive:false });
+
+  V3.ready = true;
+  updateV3Hud();
+  animate3D();
+
+  // 窗口尺寸变化
+  window.addEventListener('resize', () => {
+    if(!V3.ready) return;
+    const nw = box.clientWidth, nh = box.clientHeight;
+    camera.aspect = nw/nh; camera.updateProjectionMatrix();
+    renderer.setSize(nw, nh);
+  });
+
+  // 不在视口内时暂停渲染
+  new IntersectionObserver(es => {
+    es.forEach(x => { V3.visible = x.isIntersecting; });
+  }, { rootMargin:'80px' }).observe(box);
+}
+
+function makeLabel(T, text, color, scale = 1){
+  const pad = 9, fs = 36;
+  const cv = document.createElement('canvas');
+  const ctx0 = cv.getContext('2d');
+  ctx0.font = `700 ${fs}px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif`;
+  const wpx = Math.ceil(ctx0.measureText(text).width) + pad*2;
+  cv.width = wpx * 2; cv.height = (fs + pad*2) * 2;
+  const ctx = cv.getContext('2d');
+  ctx.scale(2, 2);
+  ctx.font = `700 ${fs}px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // 描边，保证在深色和亮色背景下都能看清
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(4,8,14,.92)';
+  ctx.strokeText(text, wpx/2, (fs + pad*2)/2);
+  ctx.fillStyle = color;
+  ctx.fillText(text, wpx/2, (fs + pad*2)/2);
+  const tex = new T.CanvasTexture(cv);
+  tex.minFilter = T.LinearFilter;
+  const sp = new T.Sprite(new T.SpriteMaterial({ map:tex, transparent:true, depthTest:false }));
+  const base = 0.0052 * scale;
+  sp.scale.set(wpx*base, (fs + pad*2)*base, 1);
+  return sp;
+}
+
+function updateV3Hud(){
+  const hud = document.getElementById('v3hud');
+  if(!hud) return;
+  const deg = Math.round((V3.theta * 180/Math.PI) % 360);
+  hud.innerHTML = `维数 <b>4096</b> → 投影到 <b>3</b> 维<br>方位 ${deg}°　距离 ${V3.radius.toFixed(1)}`;
+}
+
+function animate3D(){
+  if(!V3.ready) return;
+  V3.raf = requestAnimationFrame(animate3D);
+  if(V3.visible === false) return;
+  if(V3.autoRotate && !V3.dragging) V3.theta += 0.0016;
+
+  const { camera, target, theta, phi, radius } = V3;
+  camera.position.set(
+    target.x + radius * Math.sin(phi) * Math.sin(theta),
+    target.y + radius * Math.cos(phi),
+    target.z + radius * Math.sin(phi) * Math.cos(theta)
+  );
+  camera.lookAt(target);
+  V3.renderer.render(V3.scene, V3.camera);
+}
+
+function clearArrows(){
+  if(!V3.scene) return;
+  V3.arrows.forEach(grp => {
+    V3.scene.remove(grp);
+    grp.traverse(o => { if(o.geometry) o.geometry.dispose(); });
+  });
+  V3.arrows = [];
+  Object.values(V3.nodes || {}).forEach(n => {
+    n.glow.material.opacity = 0.18;
+    n.halo.material.opacity = 0;
+    n.mesh.scale.set(1, 1, 1);
+  });
+}
+
+/* 用圆柱 + 圆锥自绘箭头：WebGL 下 Line 的 linewidth 无效，ArrowHelper 太细看不清 */
+function addArrow(from3, to3, color){
+  const T = V3.T;
+  const dir = new T.Vector3().subVectors(to3, from3);
+  const len = dir.length();
+  if(len < 0.05) return null;
+  const headLen = Math.min(0.34, len * 0.3);
+  const shaftLen = Math.max(0.01, len - headLen);
+  const grp = new T.Group();
+  const mat = new T.MeshBasicMaterial({ color, transparent:true, opacity:0.95, fog:false });
+
+  const shaft = new T.Mesh(new T.CylinderGeometry(0.032, 0.032, shaftLen, 10), mat);
+  shaft.position.y = shaftLen / 2;
+  grp.add(shaft);
+
+  const head = new T.Mesh(new T.ConeGeometry(0.1, headLen, 12), mat);
+  head.position.y = shaftLen + headLen / 2;
+  grp.add(head);
+
+  grp.position.copy(from3);
+  grp.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.clone().normalize());
+  V3.scene.add(grp);
+  V3.arrows.push(grp);
+  return grp;
+}
+
+const V3_DEMOS = {
+  gender: {
+    hl:['男人','女人'],
+    arrows:[['男人','女人',0x22d3ee]],
+    note:'<b style="color:var(--cyan)">性别方向</b>：从「男人」指向「女人」的箭头，就是这个向量空间里的「性别轴」。' +
+         '注意它不是某个具体的词，而是一个<b>可以搬运的方向</b>——下面看它怎么被复用。'
+  },
+  king: {
+    hl:['男人','女人','国王','女王'],
+    arrows:[['男人','国王',0x34d399],['女人','女王',0x34d399]],
+    note:'<b style="color:var(--emerald)">两条平行等长的箭头</b>：男人→国王 和 女人→女王。' +
+         '「加冕」这个语义被编码成了一个固定向量，加在谁身上都一样。' +
+         '这就是「国王 − 男人 + 女人 = 女王」的几何含义——<b>语义关系 = 向量差</b>。'
+  },
+  capital: {
+    hl:['中国','北京','法国','巴黎'],
+    arrows:[['中国','北京',0xfbbf24],['法国','巴黎',0xfbbf24]],
+    note:'<b style="color:var(--amber)">同一件事换个领域</b>：中国→北京 和 法国→巴黎 也是平行等长的。' +
+         '「首都」这个概念同样是一个向量，跨国家通用。'
+  }
+};
+
+function playV3(name){
+  const demo = V3_DEMOS[name];
+  const note = document.getElementById('v3note');
+  if(!V3.ready){
+    if(note) note.textContent = '3D 场景未加载，演示不可用。';
+    return;
+  }
+  clearArrows();
+  Object.entries(V3.nodes).forEach(([w, n]) => {
+    const on = demo.hl.includes(w);
+    n.glow.material.opacity = on ? 0.85 : 0.06;
+    n.halo.material.opacity = on ? 0.6 : 0;
+    n.mesh.scale.setScalar(on ? 1.7 : 1);
+  });
+  demo.arrows.forEach(([a, b, c]) => addArrow(V3.nodes[a].pos, V3.nodes[b].pos, c));
+  if(note) note.innerHTML = demo.note;
+}
+
+$$('[data-vec3d]').forEach(btn => {
+  btn.addEventListener('click', () => playV3(btn.dataset.vec3d));
+});
+const v3resetBtn = $('#v3reset');
+if(v3resetBtn) v3resetBtn.addEventListener('click', () => {
+  V3.theta = 0.72; V3.phi = 1.16; V3.radius = 9.5; V3.autoRotate = true;
+  clearArrows();
+  updateV3Hud();
+  const note = document.getElementById('v3note');
+  if(note) note.innerHTML = '拖动可以旋转视角，滚轮缩放。<b>词与词之间的距离和夹角，就是语义的远近。</b>';
+});
+
+/* ---------- 相似度计算器 ---------- */
+(function initSim(){
+  const selA = document.getElementById('simA'), selB = document.getElementById('simB');
+  if(!selA || !selB) return;
+  const words = Object.keys(VOCAB3D);
+  const opts = words.map(w => `<option value="${w}">${w}</option>`).join('');
+  selA.innerHTML = opts; selB.innerHTML = opts;
+  selA.value = '猫'; selB.value = '狗';
+
+  function update(){
+    const a = selA.value, b = selB.value;
+    const va = pseudoVec(a), vb = pseudoVec(b);
+    const sim = cosineSim(va, vb);
+    document.getElementById('simAname').textContent = a;
+    document.getElementById('simBname').textContent = b;
+    renderBars(document.getElementById('simBarA'), va.slice(0, 40), 40);
+    renderBars(document.getElementById('simBarB'), vb.slice(0, 40), 40);
+
+    const val = document.getElementById('simVal');
+    val.textContent = sim.toFixed(2);
+    const hue = sim > 0.7 ? '#34d399' : sim > 0.4 ? '#22d3ee' : sim > 0 ? '#fbbf24' : '#fb7185';
+    val.style.color = hue;
+    document.getElementById('simArc').style.stroke = hue;
+    // 弧长 157，按 (sim+1)/2 填充
+    document.getElementById('simArc').style.strokeDashoffset = String(157 * (1 - (sim + 1) / 2));
+    // 指针：-1→-90°，1→+90°
+    document.getElementById('simNeedle').style.transform = `rotate(${sim * 90}deg)`;
+
+    const verdict = document.getElementById('simVerdict');
+    let txt;
+    if(a === b) txt = '同一个词，相似度当然等于 1。';
+    else if(sim > 0.8) txt = `<b>高度相似</b>：模型认为「${a}」和「${b}」几乎可以互换使用。`;
+    else if(sim > 0.55) txt = `<b>相关</b>：属于同一语义区域，但用法有区别。`;
+    else if(sim > 0.3) txt = `<b>弱相关</b>：只共享一部分语境。`;
+    else txt = `<b>基本无关</b>：向量方向差得远，模型不会把它们联系在一起。`;
+    verdict.innerHTML = txt + `<br><span style="color:var(--dim2);font-size:11.5px">` +
+      `夹角约 ${Math.round(Math.acos(Math.max(-1, Math.min(1, sim))) * 180 / Math.PI)}° · ` +
+      `向量维度 64（真实模型 4096）</span>`;
+  }
+  selA.addEventListener('change', update);
+  selB.addEventListener('change', update);
+  update();
 })();
+
+/* 128 维切片 */
+renderBars(document.getElementById('vecBars'), pseudoVec('大模型', 128), 128);
+
+/* 首屏不含第2章时也要能初始化，故延迟启动 */
+window.addEventListener('load', () => { init3D(); });
 
 /* ============================================================
    CHAPTER 03 · Self-Attention
@@ -1363,7 +1791,6 @@ sections.forEach(s => obs.observe(s));
 
 /* 首屏渲染 */
 renderTokens();
-drawVecSpace(null, null);
 </script>
 </body>
 </html>
